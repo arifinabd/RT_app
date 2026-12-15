@@ -23,6 +23,7 @@ type FamilyMember = {
   status_di_rumah: string;
   jenis_kelamin: string;
   umur: number;
+  foto_ktp_url: string | null;
 };
 
 async function compressImage(file: File, maxDim = 1000, quality = 0.6): Promise<File> {
@@ -92,6 +93,7 @@ export default function ProfilPage() {
   const [newGender, setNewGender] = useState("Perempuan");
   const [newUmur, setNewUmur] = useState("");
   const [addingMember, setAddingMember] = useState(false);
+  const [uploadingMemberId, setUploadingMemberId] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadData() {
@@ -264,6 +266,54 @@ export default function ProfilPage() {
     if (!error) {
       setMembers(members.filter((m) => m.id !== id));
     }
+  }
+
+  async function handleUploadMemberKtp(memberId: string, file: File) {
+    if (!userId) return;
+    setUploadingMemberId(memberId);
+    setErrorMsg(null);
+    setStatusMsg(null);
+
+    let fileToUpload: File;
+    try {
+      fileToUpload = await compressImage(file);
+    } catch {
+      setErrorMsg("Gagal memproses gambar KTP anggota keluarga.");
+      setUploadingMemberId(null);
+      return;
+    }
+
+    const filePath = `${userId}/keluarga-${memberId}-${Date.now()}.webp`;
+    const { error: uploadError } = await supabase.storage
+      .from("dokumen-warga")
+      .upload(filePath, fileToUpload, { upsert: true });
+
+    if (uploadError) {
+      setErrorMsg("Gagal upload KTP anggota: " + uploadError.message);
+      setUploadingMemberId(null);
+      return;
+    }
+
+    const { data: publicUrlData } = supabase.storage
+      .from("dokumen-warga")
+      .getPublicUrl(filePath);
+
+    const url = publicUrlData.publicUrl;
+    const { error: dbError } = await supabase
+      .from("family_members")
+      .update({ foto_ktp_url: url })
+      .eq("id", memberId);
+
+    if (dbError) {
+      setErrorMsg("Gagal menyimpan link KTP anggota: " + dbError.message);
+    } else {
+      setMembers((prev) =>
+        prev.map((m) => (m.id === memberId ? { ...m, foto_ktp_url: url } : m))
+      );
+      const sizeKb = Math.max(1, Math.round(fileToUpload.size / 1024));
+      setStatusMsg(`Foto KTP anggota berhasil diupload (${sizeKb} KB).`);
+    }
+    setUploadingMemberId(null);
   }
 
   if (loading) {
@@ -518,18 +568,54 @@ export default function ProfilPage() {
                   key={m.id}
                   className="py-3 flex items-center justify-between gap-3"
                 >
-                  <div>
+                  <div className="space-y-1">
                     <p className="text-sm font-medium text-slate-900">
                       {m.nama}
                     </p>
                     <p className="text-xs text-slate-500">
                       {m.status_di_rumah} • {m.jenis_kelamin} • {m.umur} tahun
                     </p>
+                    <div className="flex items-center gap-2 pt-1">
+                      {m.foto_ktp_url && (
+                        <a
+                          href={m.foto_ktp_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-block"
+                          title="Klik untuk memperbesar KTP"
+                        >
+                          <img
+                            src={m.foto_ktp_url}
+                            alt={`KTP ${m.nama}`}
+                            className="w-14 h-9 object-cover rounded border border-slate-200 hover:opacity-85"
+                          />
+                        </a>
+                      )}
+                      <label className="inline-flex items-center gap-1 cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium px-2.5 py-1 rounded-md transition">
+                        {uploadingMemberId === m.id ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Upload className="w-3 h-3" />
+                        )}
+                        <span>
+                          {m.foto_ktp_url ? "Ganti KTP" : "Upload KTP (Opsional)"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleUploadMemberKtp(m.id, file);
+                          }}
+                        />
+                      </label>
+                    </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleDeleteMember(m.id)}
-                    className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"
+                    className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition shrink-0"
                     title="Hapus"
                   >
                     <Trash2 className="w-4 h-4" />
