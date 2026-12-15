@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
   ArrowLeft,
@@ -35,6 +35,8 @@ type Profile = {
 
 export default function WargaPage() {
   const router = useRouter();
+  const pathname = usePathname();
+  const isAdmin = pathname.startsWith("/admin");
   const supabase = createClient();
 
   const [loading, setLoading] = useState(true);
@@ -125,29 +127,31 @@ export default function WargaPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-12">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-600"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-            <div>
-              <h1 className="font-bold text-slate-900">Daftar Warga</h1>
-              <p className="text-xs text-slate-500">
-                {isKetuaRt
-                  ? "Kelola & verifikasi data warga RT"
-                  : "Direktori warga terverifikasi"}
-              </p>
+      {!isAdmin && (
+        <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
+          <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/"
+                className="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-600"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </Link>
+              <div>
+                <h1 className="font-bold text-slate-900">Daftar Warga</h1>
+                <p className="text-xs text-slate-500">
+                  {isKetuaRt
+                    ? "Kelola & verifikasi data warga RT"
+                    : "Direktori warga terverifikasi"}
+                </p>
+              </div>
             </div>
+            <span className="text-xs font-medium bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
+              {filtered.length} Warga
+            </span>
           </div>
-          <span className="text-xs font-medium bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
-            {filtered.length} Warga
-          </span>
-        </div>
-      </header>
+        </header>
+      )}
 
       <main className="max-w-4xl mx-auto px-4 py-6 space-y-4">
         <div className="relative">

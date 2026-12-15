@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
   ArrowLeft,
@@ -42,6 +42,8 @@ const JENIS_SURAT_OPTIONS = [
 
 export default function SuratPage() {
   const router = useRouter();
+  const pathname = usePathname();
+  const isAdmin = pathname.startsWith("/admin");
   const supabase = createClient();
 
   const [loading, setLoading] = useState(true);
@@ -154,24 +156,26 @@ export default function SuratPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-12">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-10 print:hidden">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-600"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div>
-            <h1 className="font-bold text-slate-900">Surat Menyurat</h1>
-            <p className="text-xs text-slate-500">
-              {isKetuaRt
-                ? "Kelola pengajuan surat warga & persetujuan"
-                : "Ajukan surat pengantar RT secara online"}
-            </p>
+      {!isAdmin && (
+        <header className="bg-white border-b border-slate-200 sticky top-0 z-10 print:hidden">
+          <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
+            <Link
+              href="/"
+              className="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-600"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+            <div>
+              <h1 className="font-bold text-slate-900">Surat Menyurat</h1>
+              <p className="text-xs text-slate-500">
+                {isKetuaRt
+                  ? "Kelola pengajuan surat warga & persetujuan"
+                  : "Ajukan surat pengantar RT secara online"}
+              </p>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       <main className="max-w-3xl mx-auto px-4 py-6 space-y-6 print:hidden">
         {/* Form Pengajuan */}

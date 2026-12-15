@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
   ArrowLeft,
@@ -25,6 +25,8 @@ type Announcement = {
 
 export default function PengumumanPage() {
   const router = useRouter();
+  const pathname = usePathname();
+  const isAdmin = pathname.startsWith("/admin");
   const supabase = createClient();
 
   const [loading, setLoading] = useState(true);
@@ -121,22 +123,24 @@ export default function PengumumanPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-12">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-600"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div>
-            <h1 className="font-bold text-slate-900">Pengumuman RT</h1>
-            <p className="text-xs text-slate-500">
-              Informasi resmi dari Ketua RT & pengurus
-            </p>
+      {!isAdmin && (
+        <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
+          <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
+            <Link
+              href="/"
+              className="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-600"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+            <div>
+              <h1 className="font-bold text-slate-900">Pengumuman RT</h1>
+              <p className="text-xs text-slate-500">
+                Informasi resmi dari Ketua RT & pengurus
+              </p>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       <main className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         {canManage && (

@@ -1,6 +1,3 @@
-import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { connection } from "next/server";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -9,171 +6,288 @@ import {
   Wallet,
   Users,
   MessageCircle,
-  LogOut,
-  ShieldCheck,
-  Clock,
   UserCog,
+  LayoutDashboard,
+  ArrowRight,
+  ShieldCheck,
 } from "lucide-react";
 
-async function UserStatusSection() {
-  await connection();
+function formatRupiah(num: number) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(num);
+}
+
+export const instant = false;
+
+export default async function LandingPage() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
-    redirect("/login");
+  let profile: { nama: string; role: string } | null = null;
+  if (user) {
+    const { data } = await supabase
+      .from("profiles")
+      .select("nama, role")
+      .eq("id", user.id)
+      .single();
+    profile = data;
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
+  const [{ count: totalWarga }, { data: announcements }, { data: transactions }] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select("*", { count: "exact", head: true })
+        .eq("is_verified", true),
+      supabase
+        .from("announcements")
+        .select("id, judul, isi, is_pinned, created_at")
+        .order("is_pinned", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(3),
+      supabase.from("cash_transactions").select("tipe, nominal"),
+    ]);
 
-  if (profile && !profile.is_verified) {
-    return (
-      <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3">
-        <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-        <div>
-          <h2 className="text-sm font-semibold text-amber-900">
-            Menunggu Verifikasi Ketua RT
-          </h2>
-          <p className="text-xs text-amber-700 mt-0.5">
-            Akun Anda sudah terdaftar, namun beberapa fitur penuh akan aktif
-            setelah diverifikasi oleh pengurus RT.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const totalMasuk = (transactions || [])
+    .filter((t) => t.tipe === "masuk")
+    .reduce((acc, t) => acc + Number(t.nominal), 0);
+  const totalKeluar = (transactions || [])
+    .filter((t) => t.tipe === "keluar")
+    .reduce((acc, t) => acc + Number(t.nominal), 0);
+  const saldoKas = totalMasuk - totalKeluar;
+
+  const isPengurus =
+    profile?.role && ["ketua_rt", "bendahara", "sekretaris"].includes(profile.role);
 
   return (
-    <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-3">
-      <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-      <p className="text-sm text-emerald-900">
-        Selamat datang,{" "}
-        <span className="font-semibold">{profile?.nama || "Warga"}</span>
-        {profile?.blok_rumah ? ` (${profile.blok_rumah})` : ""}! Akun Anda sudah
-        terverifikasi.
-      </p>
-    </div>
-  );
-}
-
-export default function DashboardPage() {
-  async function handleLogout() {
-    "use server";
-    const supabaseServer = await createClient();
-    await supabaseServer.auth.signOut();
-    redirect("/login");
-  }
-
-  const menus = [
-    {
-      title: "Profil & Data Keluarga",
-      desc: "Lengkapi alamat, data anggota keluarga, serta foto KTP & KK.",
-      href: "/profil",
-      icon: UserCog,
-      color: "bg-slate-100 text-slate-700",
-    },
-    {
-      title: "Surat Menyurat",
-      desc: "Ajukan surat pengantar nikah, domisili, SKTM, dll.",
-      href: "/surat",
-      icon: FileText,
-      color: "bg-blue-50 text-blue-600",
-    },
-    {
-      title: "Pengumuman RT",
-      desc: "Info resmi dari Ketua RT, kerja bakti & jadwal ronda.",
-      href: "/pengumuman",
-      icon: Megaphone,
-      color: "bg-amber-50 text-amber-600",
-    },
-    {
-      title: "Kas & Keuangan",
-      desc: "Transparansi pemasukan iuran & pengeluaran RT.",
-      href: "/kas",
-      icon: Wallet,
-      color: "bg-emerald-50 text-emerald-600",
-    },
-    {
-      title: "Daftar Warga",
-      desc: "Direktori warga & pengurus RT.",
-      href: "/warga",
-      icon: Users,
-      color: "bg-purple-50 text-purple-600",
-    },
-    {
-      title: "Chat Warga",
-      desc: "Ruang diskusi & interaksi antar warga secara real-time.",
-      href: "/chat",
-      icon: MessageCircle,
-      color: "bg-rose-50 text-rose-600",
-    },
-  ];
-
-  return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      {/* Top Navbar */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-sm">
               RT
             </div>
             <div>
-              <h1 className="font-bold text-slate-900 leading-tight">
-                Portal Warga RT
-              </h1>
-              <p className="text-xs text-slate-500">Layanan Digital Warga</p>
+              <span className="font-bold text-slate-900 block leading-tight">
+                Portal RT Digital
+              </span>
+              <span className="text-[11px] text-slate-500">
+                Layanan & Transparansi Warga
+              </span>
             </div>
-          </div>
+          </Link>
 
-          <form action={handleLogout}>
-            <button
-              type="submit"
-              className="flex items-center gap-1.5 text-sm text-slate-600 hover:text-red-600 px-3 py-1.5 rounded-lg hover:bg-red-50 transition"
-            >
-              <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline">Keluar</span>
-            </button>
-          </form>
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+            <Link href="/" className="text-blue-600">
+              Beranda
+            </Link>
+            <Link href="/pengumuman" className="hover:text-blue-600 transition">
+              Pengumuman
+            </Link>
+            <Link href="/kas" className="hover:text-blue-600 transition">
+              Keuangan
+            </Link>
+            <Link href="/surat" className="hover:text-blue-600 transition">
+              Surat
+            </Link>
+            <Link href="/chat" className="hover:text-blue-600 transition">
+              Chat Warga
+            </Link>
+          </nav>
+
+          <div className="flex items-center gap-2">
+            {user ? (
+              <>
+                {isPengurus && (
+                  <Link
+                    href="/admin"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-3 py-2 rounded-lg transition"
+                  >
+                    <LayoutDashboard className="w-3.5 h-3.5" />
+                    Admin Panel
+                  </Link>
+                )}
+                <Link
+                  href="/profil"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 py-2 rounded-lg transition"
+                >
+                  <UserCog className="w-3.5 h-3.5" />
+                  {profile?.nama?.split(" ")[0] || "Profil"}
+                </Link>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition"
+              >
+                Masuk / Daftar
+              </Link>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
-        <Suspense
-          fallback={
-            <div className="h-16 rounded-xl bg-slate-200/70 animate-pulse" />
-          }
-        >
-          <UserStatusSection />
-        </Suspense>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {menus.map((menu) => {
-            const Icon = menu.icon;
-            return (
+      <main className="max-w-6xl mx-auto px-4 py-8 space-y-10">
+        {/* Hero Section */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-4">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Sistem Informasi Lingkungan RT
+            </span>
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 leading-tight">
+              Bersama Warga, Membangun Lingkungan yang{" "}
+              <span className="text-blue-600">Nyaman dan Harmonis</span>
+            </h1>
+            <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-xl">
+              Akses layanan surat menyurat, pantau transparansi kas RT, baca
+              pengumuman resmi, dan berinteraksi dengan tetangga dalam satu
+              portal.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
               <Link
-                key={menu.href}
-                href={menu.href}
-                className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 hover:shadow-sm transition flex items-start gap-4"
+                href="/pengumuman"
+                className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition"
               >
-                <div className={`p-3 rounded-xl shrink-0 ${menu.color}`}>
-                  <Icon className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-slate-900">{menu.title}</h3>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    {menu.desc}
+                Lihat Pengumuman
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/surat"
+                className="inline-flex items-center gap-2 bg-white border border-slate-300 hover:border-blue-400 text-slate-700 text-sm font-semibold px-5 py-2.5 rounded-xl transition"
+              >
+                Ajukan Surat
+              </Link>
+            </div>
+          </div>
+
+          {/* Floating Card: Statistik & Layanan Cepat */}
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+            <div>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
+                Statistik Lingkungan
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-blue-50 rounded-xl p-3.5">
+                  <p className="text-xs text-blue-700">Warga Terverifikasi</p>
+                  <p className="text-2xl font-bold text-blue-900 mt-0.5">
+                    {totalWarga ?? 0}
                   </p>
                 </div>
+                <div className="bg-emerald-50 rounded-xl p-3.5">
+                  <p className="text-xs text-emerald-700">Saldo Kas RT</p>
+                  <p className="text-lg font-bold text-emerald-900 mt-1">
+                    {formatRupiah(saldoKas)}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
+                Layanan Cepat
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <Link
+                  href="/surat"
+                  className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition"
+                >
+                  <FileText className="w-4 h-4 text-blue-600 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-700">
+                    Surat Menyurat
+                  </span>
+                </Link>
+                <Link
+                  href="/kas"
+                  className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition"
+                >
+                  <Wallet className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-700">
+                    Kas & Iuran
+                  </span>
+                </Link>
+                <Link
+                  href="/warga"
+                  className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-purple-400 hover:bg-purple-50/40 transition"
+                >
+                  <Users className="w-4 h-4 text-purple-600 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-700">
+                    Daftar Warga
+                  </span>
+                </Link>
+                <Link
+                  href="/chat"
+                  className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-rose-400 hover:bg-rose-50/40 transition"
+                >
+                  <MessageCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-700">
+                    Chat Warga
+                  </span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Middle Row: Pengumuman & CTA */}
+        <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Megaphone className="w-5 h-5 text-amber-500" />
+                <h2 className="font-bold text-slate-900">Pengumuman Terbaru</h2>
+              </div>
+              <Link
+                href="/pengumuman"
+                className="text-xs font-semibold text-blue-600 hover:underline"
+              >
+                Lihat Semua
               </Link>
-            );
-          })}
-        </div>
+            </div>
+
+            {announcements && announcements.length > 0 ? (
+              <div className="divide-y divide-slate-100">
+                {announcements.map((a) => (
+                  <div key={a.id} className="py-3 first:pt-0 last:pb-0">
+                    <h3 className="text-sm font-semibold text-slate-900">
+                      {a.judul}
+                    </h3>
+                    <p className="text-xs text-slate-600 mt-1 line-clamp-2">
+                      {a.isi}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 py-4">
+                Belum ada pengumuman terbaru.
+              </p>
+            )}
+          </div>
+
+          <div className="bg-slate-900 text-white rounded-2xl p-6 flex flex-col justify-between space-y-4">
+            <div className="space-y-2">
+              <h2 className="text-lg font-bold">Ayo Berpartisipasi!</h2>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Sampaikan aspirasi, diskusi, atau informasi penting langsung
+                melalui ruang obrolan warga secara real-time.
+              </p>
+            </div>
+            <Link
+              href="/chat"
+              className="inline-flex items-center justify-center gap-2 bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold px-4 py-2.5 rounded-xl transition"
+            >
+              <MessageCircle className="w-4 h-4" />
+              Buka Chat Warga
+            </Link>
+          </div>
+        </section>
       </main>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ArrowLeft, Send, Loader2, AlertCircle, RotateCcw } from "lucide-react";
 
@@ -27,6 +27,8 @@ const CHANNELS = [
 
 export default function ChatPage() {
   const router = useRouter();
+  const pathname = usePathname();
+  const isAdmin = pathname.startsWith("/admin");
   const supabase = createClient();
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -180,24 +182,36 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-slate-50">
+    <div
+      className={
+        isAdmin
+          ? "max-w-4xl mx-auto my-4 h-[calc(100vh-7rem)] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+          : "h-screen flex flex-col bg-slate-50"
+      }
+    >
       <header className="bg-white border-b border-slate-200 shrink-0">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-600"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div>
-            <h1 className="font-bold text-slate-900">Chat Warga</h1>
-            <p className="text-xs text-slate-500">
-              Ruang interaksi & diskusi antar warga RT
-            </p>
+        {!isAdmin && (
+          <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
+            <Link
+              href="/"
+              className="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-600"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+            <div>
+              <h1 className="font-bold text-slate-900">Chat Warga</h1>
+              <p className="text-xs text-slate-500">
+                Ruang interaksi & diskusi antar warga RT
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
-        <div className="max-w-3xl mx-auto px-4 pb-2 flex gap-2 overflow-x-auto">
+        <div
+          className={`max-w-3xl mx-auto px-4 flex gap-2 overflow-x-auto ${
+            isAdmin ? "py-3" : "pb-2"
+          }`}
+        >
           {CHANNELS.map((c) => (
             <button
               key={c.id}
