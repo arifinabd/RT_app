@@ -12,6 +12,8 @@ import {
   MessageCircle,
   ArrowLeft,
   CheckSquare,
+  Package,
+  MessageSquareWarning,
   Menu,
   X,
 } from "lucide-react";
@@ -22,6 +24,8 @@ const NAV_ITEMS = [
   { label: "Arus Kas", title: "Arus Kas & Keuangan", href: "/admin/kas", icon: Wallet },
   { label: "Ceklis Iuran", title: "Ceklis Iuran Bulanan", href: "/admin/iuran", icon: CheckSquare },
   { label: "Surat Menyurat", title: "Surat Menyurat", href: "/admin/surat", icon: FileText },
+  { label: "Aset & Inventaris", title: "Aset & Inventaris RT", href: "/admin/aset", icon: Package },
+  { label: "Pengaduan", title: "Pengaduan & Saran", href: "/admin/pengaduan", icon: MessageSquareWarning },
   { label: "Pengumuman", title: "Pengumuman RT", href: "/admin/pengumuman", icon: Megaphone },
   { label: "Chat Warga", title: "Chat Warga", href: "/admin/chat", icon: MessageCircle },
 ];
