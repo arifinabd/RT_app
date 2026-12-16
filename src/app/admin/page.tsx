@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   ArrowUpCircle,
@@ -17,7 +19,8 @@ function formatRupiah(num: number) {
   }).format(num);
 }
 
-export default async function AdminDashboardPage() {
+async function AdminDashboardContent() {
+  await connection();
   const supabase = await createClient();
 
   const [
@@ -142,5 +145,20 @@ export default async function AdminDashboardPage() {
         </Link>
       </div>
     </div>
+  );
+}
+
+export default function AdminDashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <div className="h-24 rounded-2xl bg-slate-200/70 animate-pulse" />
+          <div className="h-24 rounded-2xl bg-slate-200/70 animate-pulse" />
+        </div>
+      }
+    >
+      <AdminDashboardContent />
+    </Suspense>
   );
 }
