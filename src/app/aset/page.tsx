@@ -41,16 +41,15 @@ export default function AsetPage() {
   const [selectedAssetId, setSelectedAssetId] = useState("");
   const [peminjamNama, setPeminjamNama] = useState("");
   const [jumlahPinjam, setJumlahPinjam] = useState(1);
-  const [tglPinjam, setTglPinjam] = useState(
-    new Date().toISOString().split("T")[0]
-  );
-  const [tglKembali, setTglKembali] = useState(
-    new Date().toISOString().split("T")[0]
-  );
+  const [tglPinjam, setTglPinjam] = useState("");
+  const [tglKembali, setTglKembali] = useState("");
 
   const canManage = ["ketua_rt", "sekretaris", "bendahara"].includes(myRole);
 
   useEffect(() => {
+    const today = new Date().toISOString().split("T")[0];
+    setTglPinjam(today);
+    setTglKembali(today);
     async function load() {
       const {
         data: { user },
