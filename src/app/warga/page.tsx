@@ -16,7 +16,16 @@ import {
   Phone,
   Users,
   FileImage,
+  Eye,
+  EyeOff,
+  MessageCircle,
 } from "lucide-react";
+
+function formatWaLink(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  const normalized = digits.startsWith("0") ? "62" + digits.slice(1) : digits;
+  return `https://wa.me/${normalized}`;
+}
 
 type Profile = {
   id: string;
@@ -43,6 +52,9 @@ export default function WargaPage() {
   const [myRole, setMyRole] = useState<string>("warga");
   const [wargaList, setWargaList] = useState<Profile[]>([]);
   const [search, setSearch] = useState("");
+  const [filterVerified, setFilterVerified] = useState("semua");
+  const [filterHunian, setFilterHunian] = useState("semua");
+  const [showSensitive, setShowSensitive] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [selectedWarga, setSelectedWarga] = useState<Profile | null>(null);
 
@@ -110,6 +122,11 @@ export default function WargaPage() {
 
   const filtered = wargaList.filter((w) => {
     if (!isKetuaRt && !w.is_verified) return false;
+    if (isKetuaRt && filterVerified === "verified" && !w.is_verified) return false;
+    if (isKetuaRt && filterVerified === "pending" && w.is_verified) return false;
+    if (filterHunian !== "semua" && (w.status_hunian || "tetap") !== filterHunian)
+      return false;
+
     const q = search.toLowerCase();
     return (
       w.nama.toLowerCase().includes(q) ||
@@ -154,15 +171,39 @@ export default function WargaPage() {
       )}
 
       <main className="max-w-4xl mx-auto px-4 py-6 space-y-4">
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama warga atau blok rumah..."
-            className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          />
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari nama warga atau blok rumah..."
+              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+
+          <select
+            value={filterHunian}
+            onChange={(e) => setFilterHunian(e.target.value)}
+            className="px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          >
+            <option value="semua">Semua Hunian</option>
+            <option value="tetap">Warga Tetap</option>
+            <option value="kontrak">Kontrak / Kos</option>
+          </select>
+
+          {isKetuaRt && (
+            <select
+              value={filterVerified}
+              onChange={(e) => setFilterVerified(e.target.value)}
+              className="px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="semua">Semua Status</option>
+              <option value="verified">Terverifikasi</option>
+              <option value="pending">Menunggu Verifikasi</option>
+            </select>
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-3">
@@ -204,10 +245,16 @@ export default function WargaPage() {
                     </span>
                   )}
                   {isKetuaRt && (
-                    <span className="inline-flex items-center gap-1">
-                      <Phone className="w-3.5 h-3.5" />
+                    <a
+                      href={formatWaLink(warga.no_hp)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-2 py-0.5 rounded-full font-medium transition"
+                      title="Chat via WhatsApp"
+                    >
+                      <MessageCircle className="w-3 h-3" />
                       {warga.no_hp}
-                    </span>
+                    </a>
                   )}
                 </div>
               </div>
@@ -284,9 +331,29 @@ export default function WargaPage() {
                 <span className="text-slate-500">No. HP:</span>{" "}
                 <span className="font-medium">{selectedWarga.no_hp}</span>
               </p>
-              <p>
+              <p className="flex items-center gap-2">
                 <span className="text-slate-500">No. KK:</span>{" "}
-                <span className="font-medium">{selectedWarga.no_kk || "-"}</span>
+                <span className="font-medium font-mono">
+                  {selectedWarga.no_kk
+                    ? showSensitive
+                      ? selectedWarga.no_kk
+                      : "••••••••••••••••"
+                    : "-"}
+                </span>
+                {selectedWarga.no_kk && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSensitive(!showSensitive)}
+                    className="p-1 text-slate-400 hover:text-slate-700 rounded"
+                    title={showSensitive ? "Sembunyikan" : "Tampilkan"}
+                  >
+                    {showSensitive ? (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                )}
               </p>
               <p>
                 <span className="text-slate-500">Blok / Alamat:</span>{" "}
