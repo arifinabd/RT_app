@@ -1,4 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   FileText,
@@ -10,6 +13,7 @@ import {
   LayoutDashboard,
   ArrowRight,
   ShieldCheck,
+  LogOut,
 } from "lucide-react";
 
 function formatRupiah(num: number) {
@@ -20,10 +24,16 @@ function formatRupiah(num: number) {
   }).format(num);
 }
 
-export const instant = false;
-
-export default async function LandingPage() {
+async function LandingContent() {
+  await connection();
   const supabase = await createClient();
+
+  async function handleLogout() {
+    "use server";
+    const supabaseServer = await createClient();
+    await supabaseServer.auth.signOut();
+    redirect("/login");
+  }
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -120,6 +130,16 @@ export default async function LandingPage() {
                   <UserCog className="w-3.5 h-3.5" />
                   {profile?.nama?.split(" ")[0] || "Profil"}
                 </Link>
+                <form action={handleLogout}>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 px-2.5 py-2 rounded-lg transition"
+                    title="Keluar"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Keluar</span>
+                  </button>
+                </form>
               </>
             ) : (
               <Link
@@ -290,5 +310,19 @@ export default async function LandingPage() {
         </section>
       </main>
     </div>
+  );
+}
+
+export default function LandingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-500">
+          Memuat Portal RT Digital...
+        </div>
+      }
+    >
+      <LandingContent />
+    </Suspense>
   );
 }

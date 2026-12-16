@@ -1,6 +1,4 @@
-import { Suspense } from "react";
 import Link from "next/link";
-import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   ArrowUpCircle,
@@ -9,6 +7,10 @@ import {
   Users,
   FileText,
   Clock,
+  Package,
+  MessageSquareWarning,
+  BarChart3,
+  PieChart,
 } from "lucide-react";
 
 function formatRupiah(num: number) {
@@ -19,26 +21,21 @@ function formatRupiah(num: number) {
   }).format(num);
 }
 
-async function AdminDashboardContent() {
-  await connection();
+export const instant = false;
+
+export default async function AdminDashboardPage() {
   const supabase = await createClient();
 
   const [
     { data: transactions },
-    { count: totalWarga },
-    { count: pendingWarga },
-    { count: pendingSurat },
+    { data: profiles },
+    { data: letters },
+    { data: familyMembers },
   ] = await Promise.all([
     supabase.from("cash_transactions").select("tipe, nominal"),
-    supabase.from("profiles").select("*", { count: "exact", head: true }),
-    supabase
-      .from("profiles")
-      .select("*", { count: "exact", head: true })
-      .eq("is_verified", false),
-    supabase
-      .from("letters")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "pending"),
+    supabase.from("profiles").select("is_verified, status_hunian"),
+    supabase.from("letters").select("status"),
+    supabase.from("family_members").select("umur, jenis_kelamin"),
   ]);
 
   const totalMasuk = (transactions || [])
@@ -49,9 +46,52 @@ async function AdminDashboardContent() {
     .reduce((acc, t) => acc + Number(t.nominal), 0);
   const saldo = totalMasuk - totalKeluar;
 
+  const totalWarga = (profiles || []).length;
+  const pendingWarga = (profiles || []).filter((p) => !p.is_verified).length;
+  const verifiedWarga = totalWarga - pendingWarga;
+
+  const totalSurat = (letters || []).length;
+  const suratSelesai = (letters || []).filter(
+    (l) => l.status === "disetujui"
+  ).length;
+  const suratPending = (letters || []).filter(
+    (l) => l.status === "pending"
+  ).length;
+
+  // Klasifikasi Usia dari family_members
+  const ageGroups = [
+    { label: "Bayi (<1)", count: 0, color: "bg-sky-400" },
+    { label: "Balita (1-5)", count: 0, color: "bg-teal-400" },
+    { label: "Anak (6-11)", count: 0, color: "bg-emerald-500" },
+    { label: "Remaja (12-18)", count: 0, color: "bg-amber-400" },
+    { label: "Dewasa (19-59)", count: 0, color: "bg-blue-600" },
+    { label: "Lansia (60+)", count: 0, color: "bg-purple-500" },
+  ];
+
+  let lakiCount = 0;
+  let perempuanCount = 0;
+
+  (familyMembers || []).forEach((m) => {
+    const u = Number(m.umur);
+    if (u < 1) ageGroups[0].count++;
+    else if (u <= 5) ageGroups[1].count++;
+    else if (u <= 11) ageGroups[2].count++;
+    else if (u <= 18) ageGroups[3].count++;
+    else if (u <= 59) ageGroups[4].count++;
+    else ageGroups[5].count++;
+
+    if (m.jenis_kelamin === "Laki-laki") lakiCount++;
+    else if (m.jenis_kelamin === "Perempuan") perempuanCount++;
+  });
+
+  const maxAgeCount = Math.max(1, ...ageGroups.map((g) => g.count));
+  const totalGender = lakiCount + perempuanCount;
+  const lakiPct = totalGender > 0 ? Math.round((lakiCount / totalGender) * 100) : 0;
+  const perempuanPct = totalGender > 0 ? 100 - lakiPct : 0;
+
   return (
     <div className="space-y-6">
-      {/* 4 Kartu KPI */}
+      {/* Row 1: 4 Kartu KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-3.5">
           <div className="p-3 rounded-xl bg-emerald-50 text-emerald-600">
@@ -96,13 +136,162 @@ async function AdminDashboardContent() {
           <div>
             <p className="text-xs text-slate-500">Warga Terdaftar</p>
             <p className="text-lg font-bold text-slate-900">
-              {totalWarga ?? 0} Akun
+              {totalWarga} Akun
             </p>
           </div>
         </div>
       </div>
 
-      {/* Ringkasan Tugas Pending */}
+      {/* Row 2: 3 Kartu Status Layanan */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Link
+          href="/admin/surat"
+          className="bg-white rounded-2xl border border-slate-200 p-4 hover:border-blue-400 transition space-y-2"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600">
+              Permohonan Surat
+            </span>
+            <FileText className="w-4 h-4 text-blue-600" />
+          </div>
+          <p className="text-2xl font-bold text-slate-900">{totalSurat}</p>
+          <div className="flex items-center gap-3 text-[11px]">
+            <span className="text-emerald-600 font-medium">
+              {suratSelesai} Selesai
+            </span>
+            <span className="text-amber-600 font-medium">
+              {suratPending} Pending
+            </span>
+          </div>
+        </Link>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600">
+              Peminjaman Aset
+            </span>
+            <Package className="w-4 h-4 text-amber-500" />
+          </div>
+          <p className="text-2xl font-bold text-slate-900">0</p>
+          <p className="text-[11px] text-slate-400">
+            Akan aktif di Step 5 (Manajemen Aset)
+          </p>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600">
+              Pengaduan & Saran
+            </span>
+            <MessageSquareWarning className="w-4 h-4 text-rose-500" />
+          </div>
+          <p className="text-2xl font-bold text-slate-900">0</p>
+          <p className="text-[11px] text-slate-400">
+            Akan aktif di Step 5 (Pengaduan Anonim)
+          </p>
+        </div>
+      </div>
+
+      {/* Row 3: Grafik Statistik */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Grafik Rentang Usia */}
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-blue-600" />
+              <h2 className="font-semibold text-sm text-slate-900">
+                Rentang Usia Anggota Keluarga
+              </h2>
+            </div>
+            <span className="text-xs text-slate-400">
+              Total {(familyMembers || []).length} jiwa
+            </span>
+          </div>
+
+          <div className="grid grid-cols-6 gap-2 items-end h-36 pt-4">
+            {ageGroups.map((g) => {
+              const heightPct = Math.round((g.count / maxAgeCount) * 100);
+              return (
+                <div
+                  key={g.label}
+                  className="flex flex-col items-center gap-1.5 h-full justify-end"
+                >
+                  <span className="text-[11px] font-bold text-slate-700">
+                    {g.count}
+                  </span>
+                  <div className="w-full max-w-[36px] bg-slate-100 rounded-t-lg h-24 flex items-end overflow-hidden">
+                    <div
+                      className={`w-full rounded-t-lg transition-all ${g.color}`}
+                      style={{ height: `${Math.max(heightPct, g.count > 0 ? 12 : 0)}%` }}
+                    />
+                  </div>
+                  <span className="text-[10px] text-slate-500 text-center leading-tight">
+                    {g.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Proporsi Jenis Kelamin & Verifikasi */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-5">
+          <div className="flex items-center gap-2">
+            <PieChart className="w-4 h-4 text-rose-500" />
+            <h2 className="font-semibold text-sm text-slate-900">
+              Proporsi Jenis Kelamin
+            </h2>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <div className="flex justify-between text-xs mb-1">
+                <span className="text-slate-600">Laki-laki</span>
+                <span className="font-semibold text-slate-900">
+                  {lakiCount} ({lakiPct}%)
+                </span>
+              </div>
+              <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-blue-600 rounded-full"
+                  style={{ width: `${lakiPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs mb-1">
+                <span className="text-slate-600">Perempuan</span>
+                <span className="font-semibold text-slate-900">
+                  {perempuanCount} ({perempuanPct}%)
+                </span>
+              </div>
+              <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-rose-500 rounded-full"
+                  style={{ width: `${perempuanPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 space-y-2">
+            <p className="text-xs font-semibold text-slate-700">
+              Status Verifikasi Akun
+            </p>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-emerald-600 font-medium">
+                {verifiedWarga} Terverifikasi
+              </span>
+              <span className="text-amber-600 font-medium">
+                {pendingWarga} Menunggu
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 4: Ringkasan Tugas Pending */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Link
           href="/admin/warga"
@@ -117,7 +306,7 @@ async function AdminDashboardContent() {
                 Verifikasi Warga Baru
               </p>
               <p className="text-xs text-slate-500">
-                {pendingWarga ?? 0} warga menunggu verifikasi
+                {pendingWarga} warga menunggu verifikasi
               </p>
             </div>
           </div>
@@ -137,7 +326,7 @@ async function AdminDashboardContent() {
                 Permohonan Surat Pending
               </p>
               <p className="text-xs text-slate-500">
-                {pendingSurat ?? 0} surat menunggu persetujuan
+                {suratPending} surat menunggu persetujuan
               </p>
             </div>
           </div>
@@ -145,20 +334,5 @@ async function AdminDashboardContent() {
         </Link>
       </div>
     </div>
-  );
-}
-
-export default function AdminDashboardPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="space-y-4">
-          <div className="h-24 rounded-2xl bg-slate-200/70 animate-pulse" />
-          <div className="h-24 rounded-2xl bg-slate-200/70 animate-pulse" />
-        </div>
-      }
-    >
-      <AdminDashboardContent />
-    </Suspense>
   );
 }
