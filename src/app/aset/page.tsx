@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ArrowLeft, Package, Plus, Trash2, Loader2 } from "lucide-react";
 
@@ -27,6 +28,8 @@ type AssetLoan = {
 
 export default function AsetPage() {
   const supabase = createClient();
+  const pathname = usePathname();
+  const isAdmin = pathname.startsWith("/admin");
   const [loading, setLoading] = useState(true);
   const [myRole, setMyRole] = useState("warga");
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -44,7 +47,8 @@ export default function AsetPage() {
   const [tglPinjam, setTglPinjam] = useState("");
   const [tglKembali, setTglKembali] = useState("");
 
-  const canManage = ["ketua_rt", "sekretaris", "bendahara"].includes(myRole);
+  const canManage =
+    isAdmin && ["ketua_rt", "sekretaris", "bendahara"].includes(myRole);
 
   useEffect(() => {
     const today = new Date().toISOString().split("T")[0];
@@ -185,22 +189,24 @@ export default function AsetPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-12">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-600"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div>
-            <h1 className="font-bold text-slate-900">Aset & Inventaris RT</h1>
-            <p className="text-xs text-slate-500">
-              Daftar barang inventaris & peminjaman aset warga
-            </p>
+      {!isAdmin && (
+        <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
+          <div className="max-w-4xl mx-auto px-4 py-3 flex items-center gap-3">
+            <Link
+              href="/"
+              className="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-600"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+            <div>
+              <h1 className="font-bold text-slate-900">Aset & Inventaris RT</h1>
+              <p className="text-xs text-slate-500">
+                Daftar barang inventaris & peminjaman aset warga
+              </p>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
         {canManage && (

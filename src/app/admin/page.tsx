@@ -31,11 +31,15 @@ export default async function AdminDashboardPage() {
     { data: profiles },
     { data: letters },
     { data: familyMembers },
+    { data: assetLoans },
+    { data: complaints },
   ] = await Promise.all([
     supabase.from("cash_transactions").select("tipe, nominal"),
     supabase.from("profiles").select("is_verified, status_hunian"),
     supabase.from("letters").select("status"),
     supabase.from("family_members").select("umur, jenis_kelamin"),
+    supabase.from("asset_loans").select("status"),
+    supabase.from("complaints").select("status"),
   ]);
 
   const totalMasuk = (transactions || [])
@@ -56,6 +60,16 @@ export default async function AdminDashboardPage() {
   ).length;
   const suratPending = (letters || []).filter(
     (l) => l.status === "pending"
+  ).length;
+
+  const totalPinjam = (assetLoans || []).length;
+  const pinjamAktif = (assetLoans || []).filter(
+    (l) => l.status === "dipinjam"
+  ).length;
+
+  const totalPengaduan = (complaints || []).length;
+  const pengaduanAktif = (complaints || []).filter(
+    (c) => c.status !== "selesai"
   ).length;
 
   // Klasifikasi Usia dari family_members
@@ -165,31 +179,37 @@ export default async function AdminDashboardPage() {
           </div>
         </Link>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+        <Link
+          href="/admin/aset"
+          className="bg-white rounded-2xl border border-slate-200 p-4 hover:border-amber-400 transition space-y-2"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-600">
               Peminjaman Aset
             </span>
             <Package className="w-4 h-4 text-amber-500" />
           </div>
-          <p className="text-2xl font-bold text-slate-900">0</p>
-          <p className="text-[11px] text-slate-400">
-            Akan aktif di Step 5 (Manajemen Aset)
+          <p className="text-2xl font-bold text-slate-900">{totalPinjam}</p>
+          <p className="text-[11px] text-amber-600 font-medium">
+            {pinjamAktif} sedang dipinjam
           </p>
-        </div>
+        </Link>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+        <Link
+          href="/admin/pengaduan"
+          className="bg-white rounded-2xl border border-slate-200 p-4 hover:border-rose-400 transition space-y-2"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-600">
               Pengaduan & Saran
             </span>
             <MessageSquareWarning className="w-4 h-4 text-rose-500" />
           </div>
-          <p className="text-2xl font-bold text-slate-900">0</p>
-          <p className="text-[11px] text-slate-400">
-            Akan aktif di Step 5 (Pengaduan Anonim)
+          <p className="text-2xl font-bold text-slate-900">{totalPengaduan}</p>
+          <p className="text-[11px] text-rose-600 font-medium">
+            {pengaduanAktif} perlu ditindaklanjuti
           </p>
-        </div>
+        </Link>
       </div>
 
       {/* Row 3: Grafik Statistik */}

@@ -14,6 +14,8 @@ import {
   ArrowRight,
   ShieldCheck,
   LogOut,
+  Package,
+  MessageSquareWarning,
 } from "lucide-react";
 
 function formatRupiah(num: number) {
@@ -263,6 +265,24 @@ async function LandingContent() {
                   <MessageCircle className="w-4 h-4 text-rose-600 shrink-0" />
                   <span className="text-xs font-semibold text-slate-700">
                     Chat Warga
+                  </span>
+                </Link>
+                <Link
+                  href="/aset"
+                  className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 transition"
+                >
+                  <Package className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-700">
+                    Peminjaman Aset
+                  </span>
+                </Link>
+                <Link
+                  href="/pengaduan"
+                  className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-rose-400 hover:bg-rose-50/40 transition"
+                >
+                  <MessageSquareWarning className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-700">
+                    Pengaduan & Saran
                   </span>
                 </Link>
               </div>

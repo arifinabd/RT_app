@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
   ArrowLeft,
@@ -26,6 +27,8 @@ type Complaint = {
 
 export default function PengaduanPage() {
   const supabase = createClient();
+  const pathname = usePathname();
+  const isAdmin = pathname.startsWith("/admin");
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [myRole, setMyRole] = useState("warga");
@@ -38,7 +41,8 @@ export default function PengaduanPage() {
   const [submitting, setSubmitting] = useState(false);
   const [lastTiket, setLastTiket] = useState<string | null>(null);
 
-  const canManage = myRole === "ketua_rt" || myRole === "sekretaris";
+  const canManage =
+    isAdmin && (myRole === "ketua_rt" || myRole === "sekretaris");
 
   useEffect(() => {
     async function load() {
@@ -123,22 +127,24 @@ export default function PengaduanPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-12">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-600"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div>
-            <h1 className="font-bold text-slate-900">Pengaduan & Saran</h1>
-            <p className="text-xs text-slate-500">
-              Sampaikan keluhan atau masukan lingkungan (bisa anonim)
-            </p>
+      {!isAdmin && (
+        <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
+          <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
+            <Link
+              href="/"
+              className="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-600"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+            <div>
+              <h1 className="font-bold text-slate-900">Pengaduan & Saran</h1>
+              <p className="text-xs text-slate-500">
+                Sampaikan keluhan atau masukan lingkungan (bisa anonim)
+              </p>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       <main className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         {lastTiket && (
