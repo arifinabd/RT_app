@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import LogoutButton from "@/components/LogoutButton";
 import {
   FileText,
   Megaphone,
@@ -148,14 +149,7 @@ async function LandingContent() {
                   </span>
                 </Link>
                 <form action={handleLogout}>
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 px-2.5 py-2 rounded-lg transition"
-                    title="Keluar"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Keluar</span>
-                  </button>
+                  <LogoutButton />
                 </form>
               </>
             ) : (
