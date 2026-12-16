@@ -29,8 +29,14 @@ async function AdminGuard({ children }: { children: React.ReactNode }) {
     redirect("/");
   }
 
-  return <AdminShell nama={profile?.nama || "Pengurus"}>{children}</AdminShell>;
+  return (
+    <AdminShell nama={profile?.nama || "Pengurus"} role={profile?.role || "warga"}>
+      {children}
+    </AdminShell>
+  );
 }
+
+export const instant = false;
 
 export default function AdminLayout({
   children,

@@ -11,6 +11,7 @@ import {
   Megaphone,
   MessageCircle,
   ArrowLeft,
+  CheckSquare,
   Menu,
   X,
 } from "lucide-react";
@@ -19,16 +20,26 @@ const NAV_ITEMS = [
   { label: "Dashboard", title: "Dashboard Pengurus", href: "/admin", icon: LayoutDashboard },
   { label: "Profil Warga", title: "Profil & Daftar Warga", href: "/admin/warga", icon: Users },
   { label: "Arus Kas", title: "Arus Kas & Keuangan", href: "/admin/kas", icon: Wallet },
+  { label: "Ceklis Iuran", title: "Ceklis Iuran Bulanan", href: "/admin/iuran", icon: CheckSquare },
   { label: "Surat Menyurat", title: "Surat Menyurat", href: "/admin/surat", icon: FileText },
   { label: "Pengumuman", title: "Pengumuman RT", href: "/admin/pengumuman", icon: Megaphone },
   { label: "Chat Warga", title: "Chat Warga", href: "/admin/chat", icon: MessageCircle },
 ];
 
+const ROLE_BADGE: Record<string, { label: string; className: string }> = {
+  ketua_rt: { label: "Ketua RT", className: "bg-purple-100 text-purple-700" },
+  bendahara: { label: "Bendahara", className: "bg-emerald-100 text-emerald-700" },
+  sekretaris: { label: "Sekretaris", className: "bg-amber-100 text-amber-700" },
+  warga: { label: "Warga", className: "bg-slate-100 text-slate-600" },
+};
+
 export default function AdminShell({
   nama,
+  role = "warga",
   children,
 }: {
   nama: string;
+  role?: string;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -122,8 +133,15 @@ export default function AdminShell({
             <div className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
               {(nama?.[0] || "A").toUpperCase()}
             </div>
-            <span className="text-xs font-semibold text-slate-700">
+            <span className="text-xs font-semibold text-slate-700 hidden sm:inline">
               {nama || "Pengurus"}
+            </span>
+            <span
+              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                (ROLE_BADGE[role] || ROLE_BADGE.warga).className
+              }`}
+            >
+              {(ROLE_BADGE[role] || ROLE_BADGE.warga).label}
             </span>
           </div>
         </header>

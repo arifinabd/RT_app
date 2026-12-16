@@ -12,6 +12,10 @@ import {
   Plus,
   Trash2,
   Loader2,
+  Download,
+  Printer,
+  Upload,
+  FileImage,
 } from "lucide-react";
 
 type Transaction = {
@@ -20,9 +24,46 @@ type Transaction = {
   nominal: number;
   kategori: string;
   keterangan: string | null;
+  bukti_url: string | null;
   tanggal: string;
   created_at: string;
 };
+
+async function compressImage(file: File, maxDim = 1000, quality = 0.6): Promise<File> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return reject(new Error("Canvas tidak didukung"));
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) return reject(new Error("Gagal kompres"));
+          resolve(new File([blob], "bukti.webp", { type: "image/webp" }));
+        },
+        "image/webp",
+        quality
+      );
+    };
+    img.onerror = () => reject(new Error("Gagal membaca gambar"));
+    img.src = url;
+  });
+}
 
 function formatRupiah(num: number) {
   return new Intl.NumberFormat("id-ID", {
@@ -48,6 +89,7 @@ export default function KasPage() {
   const [kategori, setKategori] = useState("Iuran Bulanan");
   const [keterangan, setKeterangan] = useState("");
   const [tanggal, setTanggal] = useState("");
+  const [buktiFile, setBuktiFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const canManage = myRole === "bendahara" || myRole === "ketua_rt";
@@ -102,6 +144,26 @@ export default function KasPage() {
     if (!userId || !nominal) return;
 
     setSubmitting(true);
+    let buktiUrl: string | null = null;
+
+    if (buktiFile) {
+      try {
+        const compressed = await compressImage(buktiFile);
+        const filePath = `kas/${userId}-${Date.now()}.webp`;
+        const { error: upErr } = await supabase.storage
+          .from("dokumen-warga")
+          .upload(filePath, compressed, { upsert: true });
+        if (!upErr) {
+          const { data: pub } = supabase.storage
+            .from("dokumen-warga")
+            .getPublicUrl(filePath);
+          buktiUrl = pub.publicUrl;
+        }
+      } catch {
+        // lanjut simpan tanpa bukti jika kompres gagal
+      }
+    }
+
     const { data, error } = await supabase
       .from("cash_transactions")
       .insert({
@@ -109,6 +171,7 @@ export default function KasPage() {
         nominal: Number(nominal),
         kategori,
         keterangan: keterangan.trim() || null,
+        bukti_url: buktiUrl,
         tanggal,
         created_by: userId,
       })
@@ -121,8 +184,28 @@ export default function KasPage() {
       setTransactions([data as Transaction, ...transactions]);
       setNominal("");
       setKeterangan("");
+      setBuktiFile(null);
     }
     setSubmitting(false);
+  }
+
+  function handleExportCsv() {
+    const header = "ID Transaksi,Tanggal,Tipe,Kategori,Keterangan,Nominal\n";
+    const rows = transactions
+      .map((t) => {
+        const txId = `${t.tipe === "masuk" ? "TX-I" : "TX-K"}-${t.id.slice(0, 6).toUpperCase()}`;
+        const ket = (t.keterangan || "").replace(/"/g, '""');
+        return `"${txId}","${t.tanggal}","${t.tipe}","${t.kategori}","${ket}",${t.nominal}`;
+      })
+      .join("\n");
+
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `laporan-kas-rt-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   async function handleDelete(id: string) {
@@ -253,25 +336,60 @@ export default function KasPage() {
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-medium px-4 py-2 rounded-lg transition"
-            >
-              {submitting ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Plus className="w-3.5 h-3.5" />
-              )}
-              Simpan Transaksi
-            </button>
+            <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+              <label className="inline-flex items-center gap-2 cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium px-3 py-2 rounded-lg transition">
+                <Upload className="w-3.5 h-3.5" />
+                <span>
+                  {buktiFile ? buktiFile.name : "Upload Foto Bukti / Nota (Opsional)"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => setBuktiFile(e.target.files?.[0] || null)}
+                />
+              </label>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-medium px-4 py-2 rounded-lg transition"
+              >
+                {submitting ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Plus className="w-3.5 h-3.5" />
+                )}
+                Simpan Transaksi
+              </button>
+            </div>
           </form>
         )}
 
         {/* Riwayat Transaksi */}
         <section className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
-          <div className="p-4 font-semibold text-sm text-slate-900">
-            Riwayat Transaksi ({transactions.length})
+          <div className="p-4 flex items-center justify-between gap-2 flex-wrap">
+            <span className="font-semibold text-sm text-slate-900">
+              Riwayat Transaksi ({transactions.length})
+            </span>
+            <div className="flex items-center gap-2 print:hidden">
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Ekspor CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 transition"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Cetak PDF
+              </button>
+            </div>
           </div>
 
           {transactions.map((t) => (
@@ -286,19 +404,36 @@ export default function KasPage() {
                   <ArrowDownCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
                 )}
                 <div>
-                  <p className="text-sm font-medium text-slate-900">
-                    {t.kategori}
+                  <p className="text-sm font-medium text-slate-900 flex items-center gap-2 flex-wrap">
+                    <span>{t.kategori}</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                      {t.tipe === "masuk" ? "TX-I" : "TX-K"}-
+                      {t.id.slice(0, 6).toUpperCase()}
+                    </span>
                   </p>
                   {t.keterangan && (
                     <p className="text-xs text-slate-500">{t.keterangan}</p>
                   )}
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    {new Date(t.tanggal).toLocaleDateString("id-ID", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </p>
+                  <div className="flex items-center gap-3 mt-0.5">
+                    <span className="text-[11px] text-slate-400">
+                      {new Date(t.tanggal).toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </span>
+                    {t.bukti_url && (
+                      <a
+                        href={t.bukti_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] text-blue-600 hover:underline print:hidden"
+                      >
+                        <FileImage className="w-3 h-3" />
+                        Lihat Bukti
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
 

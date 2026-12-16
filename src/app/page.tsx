@@ -24,6 +24,13 @@ function formatRupiah(num: number) {
   }).format(num);
 }
 
+const ROLE_BADGE: Record<string, { label: string; className: string }> = {
+  ketua_rt: { label: "Ketua RT", className: "bg-purple-100 text-purple-700" },
+  bendahara: { label: "Bendahara", className: "bg-emerald-100 text-emerald-700" },
+  sekretaris: { label: "Sekretaris", className: "bg-amber-100 text-amber-700" },
+  warga: { label: "Warga", className: "bg-slate-100 text-slate-600" },
+};
+
 async function LandingContent() {
   await connection();
   const supabase = await createClient();
@@ -128,7 +135,15 @@ async function LandingContent() {
                   className="inline-flex items-center gap-1.5 text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 py-2 rounded-lg transition"
                 >
                   <UserCog className="w-3.5 h-3.5" />
-                  {profile?.nama?.split(" ")[0] || "Profil"}
+                  <span>{profile?.nama?.split(" ")[0] || "Profil"}</span>
+                  <span
+                    className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                      (ROLE_BADGE[profile?.role || "warga"] || ROLE_BADGE.warga)
+                        .className
+                    }`}
+                  >
+                    {(ROLE_BADGE[profile?.role || "warga"] || ROLE_BADGE.warga).label}
+                  </span>
                 </Link>
                 <form action={handleLogout}>
                   <button
