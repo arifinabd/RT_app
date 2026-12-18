@@ -42,6 +42,15 @@ type Profile = {
   foto_kk_url: string | null;
 };
 
+type FamilyMember = {
+  id: string;
+  profile_id: string;
+  nama: string;
+  status_di_rumah: string;
+  umur: number | null;
+  jenis_kelamin: string | null;
+};
+
 export default function WargaPage() {
   const router = useRouter();
   const pathname = usePathname();
@@ -57,6 +66,7 @@ export default function WargaPage() {
   const [showSensitive, setShowSensitive] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [selectedWarga, setSelectedWarga] = useState<Profile | null>(null);
+  const [familyMap, setFamilyMap] = useState<Record<string, FamilyMember[]>>({});
 
   useEffect(() => {
     async function loadWarga() {
@@ -88,6 +98,21 @@ export default function WargaPage() {
       if (profiles) {
         setWargaList(profiles);
       }
+
+      const { data: members } = await supabase
+        .from("family_members")
+        .select("id, profile_id, nama, status_di_rumah, umur, jenis_kelamin")
+        .order("nama", { ascending: true });
+
+      if (members) {
+        const grouped: Record<string, FamilyMember[]> = {};
+        for (const m of members as FamilyMember[]) {
+          if (!grouped[m.profile_id]) grouped[m.profile_id] = [];
+          grouped[m.profile_id].push(m);
+        }
+        setFamilyMap(grouped);
+      }
+
       setLoading(false);
     }
 
@@ -95,6 +120,7 @@ export default function WargaPage() {
   }, [router, supabase]);
 
   const isKetuaRt = myRole === "ketua_rt";
+  const isPengurus = ["ketua_rt", "sekretaris", "bendahara"].includes(myRole);
 
   async function toggleVerify(warga: Profile) {
     if (!isKetuaRt) return;
@@ -259,15 +285,15 @@ export default function WargaPage() {
                 </div>
               </div>
 
-              {isKetuaRt && (
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedWarga(warga)}
-                    className="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition"
-                  >
-                    Detail
-                  </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedWarga(warga)}
+                  className="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition"
+                >
+                  Detail
+                </button>
+                {isKetuaRt && (
                   <button
                     type="button"
                     disabled={updatingId === warga.id}
@@ -292,8 +318,8 @@ export default function WargaPage() {
                       </>
                     )}
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           ))}
 
@@ -305,8 +331,8 @@ export default function WargaPage() {
         </div>
       </main>
 
-      {/* Modal Detail Warga untuk Ketua RT */}
-      {selectedWarga && isKetuaRt && (
+      {/* Modal Detail Warga */}
+      {selectedWarga && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
@@ -331,30 +357,32 @@ export default function WargaPage() {
                 <span className="text-slate-500">No. HP:</span>{" "}
                 <span className="font-medium">{selectedWarga.no_hp}</span>
               </p>
-              <p className="flex items-center gap-2">
-                <span className="text-slate-500">No. KK:</span>{" "}
-                <span className="font-medium font-mono">
-                  {selectedWarga.no_kk
-                    ? showSensitive
-                      ? selectedWarga.no_kk
-                      : "••••••••••••••••"
-                    : "-"}
-                </span>
-                {selectedWarga.no_kk && (
-                  <button
-                    type="button"
-                    onClick={() => setShowSensitive(!showSensitive)}
-                    className="p-1 text-slate-400 hover:text-slate-700 rounded"
-                    title={showSensitive ? "Sembunyikan" : "Tampilkan"}
-                  >
-                    {showSensitive ? (
-                      <EyeOff className="w-3.5 h-3.5" />
-                    ) : (
-                      <Eye className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                )}
-              </p>
+              {isPengurus && (
+                <p className="flex items-center gap-2">
+                  <span className="text-slate-500">No. KK:</span>{" "}
+                  <span className="font-medium font-mono">
+                    {selectedWarga.no_kk
+                      ? showSensitive
+                        ? selectedWarga.no_kk
+                        : "••••••••••••••••"
+                      : "-"}
+                  </span>
+                  {selectedWarga.no_kk && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSensitive(!showSensitive)}
+                      className="p-1 text-slate-400 hover:text-slate-700 rounded"
+                      title={showSensitive ? "Sembunyikan" : "Tampilkan"}
+                    >
+                      {showSensitive ? (
+                        <EyeOff className="w-3.5 h-3.5" />
+                      ) : (
+                        <Eye className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  )}
+                </p>
+              )}
               <p>
                 <span className="text-slate-500">Blok / Alamat:</span>{" "}
                 <span className="font-medium">
@@ -364,7 +392,42 @@ export default function WargaPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 pt-2">
+            {/* Anggota Keluarga */}
+            <div className="pt-2 border-t border-slate-100 space-y-2">
+              <p className="text-xs font-semibold text-slate-700">
+                Anggota Keluarga ({(familyMap[selectedWarga.id] || []).length})
+              </p>
+              {(familyMap[selectedWarga.id] || []).length === 0 ? (
+                <p className="text-xs text-slate-400">
+                  Belum ada data anggota keluarga.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {(familyMap[selectedWarga.id] || []).map((m) => (
+                    <div
+                      key={m.id}
+                      className="flex items-center justify-between text-xs bg-slate-50 px-3 py-2 rounded-lg"
+                    >
+                      <div>
+                        <span className="font-medium text-slate-800">
+                          {m.nama}
+                        </span>
+                        <span className="text-slate-400 ml-1.5">
+                          ({m.status_di_rumah})
+                        </span>
+                      </div>
+                      <span className="text-slate-500">
+                        {m.umur ? `${m.umur} th` : "-"}
+                        {m.jenis_kelamin ? ` • ${m.jenis_kelamin}` : ""}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {isPengurus && (
+              <div className="grid grid-cols-2 gap-3 pt-2">
               <div className="border border-slate-200 rounded-xl p-2 text-center">
                 <p className="text-xs font-medium text-slate-600 mb-1.5 flex items-center justify-center gap-1">
                   <FileImage className="w-3.5 h-3.5" /> KTP
@@ -407,6 +470,7 @@ export default function WargaPage() {
                 )}
               </div>
             </div>
+            )}
           </div>
         </div>
       )}
