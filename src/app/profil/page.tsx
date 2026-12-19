@@ -82,7 +82,6 @@ export default function ProfilPage() {
   const [noKk, setNoKk] = useState("");
   const [blokRumah, setBlokRumah] = useState("");
   const [alamatRumah, setAlamatRumah] = useState("");
-  const [jumlahKeluarga, setJumlahKeluarga] = useState<number>(1);
   const [fotoKtpUrl, setFotoKtpUrl] = useState<string | null>(null);
   const [fotoKkUrl, setFotoKkUrl] = useState<string | null>(null);
 
@@ -120,7 +119,6 @@ export default function ProfilPage() {
         setNoKk(profile.no_kk || "");
         setBlokRumah(profile.blok_rumah || "");
         setAlamatRumah(profile.alamat_rumah || "");
-        setJumlahKeluarga(profile.jumlah_keluarga || 1);
         setFotoKtpUrl(profile.foto_ktp_url || null);
         setFotoKkUrl(profile.foto_kk_url || null);
       }
@@ -156,7 +154,7 @@ export default function ProfilPage() {
         no_kk: noKk,
         blok_rumah: blokRumah,
         alamat_rumah: alamatRumah,
-        jumlah_keluarga: Number(jumlahKeluarga) || 1,
+        jumlah_keluarga: members.length + 1,
       })
       .eq("id", userId);
 
@@ -437,10 +435,9 @@ export default function ProfilPage() {
                 </label>
                 <input
                   type="number"
-                  min={1}
-                  value={jumlahKeluarga}
-                  onChange={(e) => setJumlahKeluarga(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  value={members.length + 1}
+                  disabled
+                  className="w-full px-3 py-2 border border-slate-200 bg-slate-100 text-slate-500 rounded-lg text-sm"
                 />
               </div>
             </div>
