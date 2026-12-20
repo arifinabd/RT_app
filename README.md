@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Portal RT Digital
 
-## Getting Started
+Aplikasi web sistem informasi dan layanan warga tingkat Rukun Tetangga (RT) berbasis **Next.js (App Router)**, **Tailwind CSS**, dan **Supabase**.
 
-First, run the development server:
+## Fitur Utama
 
+- **Autentikasi Warga & Pengurus**: Login & daftar akun menggunakan Nomor HP (WhatsApp) + Password, dilengkapi toggle lihat/sembunyikan password dan verifikasi akun oleh Ketua RT.
+- **Surat Menyurat**: Pengajuan surat pengantar (Nikah N1–N4, Domisili, SKTM, dll.) oleh warga, persetujuan oleh pengurus, serta cetak PDF berformat surat resmi A4 Portrait.
+- **Kas & Keuangan RT**: Transparansi pemasukan/pengeluaran kas, ringkasan saldo real-time, upload bukti nota, ekspor CSV, dan cetak laporan PDF.
+- **Ceklis Iuran Bulanan**: Pencatatan iuran warga per bulan (termasuk ceklis massal per bulan) yang otomatis masuk ke Arus Kas.
+- **Daftar Warga & Data Keluarga**: Direktori warga beserta anggota keluarga. Data sensitif (**No. KK, No. KTP/NIK, Foto KTP, Foto KK**) dirahasiakan dan hanya dapat diakses oleh pengurus (`ketua_rt`, `sekretaris`, `bendahara`).
+- **Aset & Inventaris**: Daftar barang inventaris RT serta pengajuan dan persetujuan peminjaman aset oleh warga.
+- **Pengaduan & Saran**: Layanan penyampaian keluhan atau masukan warga (mendukung mode anonim) dengan pelacakan status.
+- **Pengumuman & Agenda/Absensi**: Informasi resmi dari Ketua RT serta jadwal agenda dan daftar hadir rapat.
+- **Chat Warga Real-time**: Ruang diskusi antar warga per channel (*Obrolan Umum*, *Jual Beli*, *Keamanan & Ronda*).
+
+## Tech Stack
+
+- **Framework**: Next.js 16 (App Router, Turbopack)
+- **Styling**: Tailwind CSS
+- **Database, Auth & Realtime**: Supabase (PostgreSQL + RLS + Storage)
+- **Testing**: Vitest + React Testing Library
+- **Deployment**: Vercel
+
+## Menjalankan di Lokal
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+2. Buat file `.env.local` dan isi kredensial Supabase:
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+   ```
+
+3. Jalankan development server:
+   ```bash
+   npm run dev
+   ```
+   Buka [http://localhost:3000](http://localhost:3000) di browser.
+
+## Unit Testing
+
+Jalankan seluruh unit test menggunakan Vitest:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm test
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
