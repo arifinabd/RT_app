@@ -46,6 +46,7 @@ export default function IuranPage() {
           .from("profiles")
           .select("id, nama, blok_rumah")
           .eq("is_verified", true)
+          .neq("role", "developer")
           .order("nama", { ascending: true }),
         supabase.from("dues_payments").select("*").eq("tahun", tahun),
       ]);

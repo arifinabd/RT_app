@@ -121,8 +121,8 @@ export default function WargaPage() {
     loadWarga();
   }, [router, supabase]);
 
-  const isKetuaRt = myRole === "ketua_rt";
-  const isPengurus = ["ketua_rt", "sekretaris", "bendahara"].includes(myRole);
+  const isKetuaRt = myRole === "ketua_rt" || myRole === "developer";
+  const isPengurus = ["ketua_rt", "sekretaris", "bendahara", "developer"].includes(myRole);
 
   async function toggleVerify(warga: Profile) {
     if (!isKetuaRt) return;
@@ -149,7 +149,7 @@ export default function WargaPage() {
   }
 
   async function handleChangeRole(warga: Profile, newRole: string) {
-    if (myRole !== "ketua_rt" || newRole === warga.role) return;
+    if (!isKetuaRt || newRole === warga.role) return;
     const roleLabels: Record<string, string> = {
       warga: "Warga",
       ketua_rt: "Ketua RT",
@@ -182,6 +182,7 @@ export default function WargaPage() {
   }
 
   const filtered = wargaList.filter((w) => {
+    if (w.role === "developer") return false;
     if (!isKetuaRt && !w.is_verified) return false;
     if (isKetuaRt && filterVerified === "verified" && !w.is_verified) return false;
     if (isKetuaRt && filterVerified === "pending" && w.is_verified) return false;
@@ -438,7 +439,7 @@ export default function WargaPage() {
                 </span>
               </p>
 
-              {myRole === "ketua_rt" && (
+              {isKetuaRt && (
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
                   <span className="text-slate-600 font-medium">
                     Jabatan / Role:

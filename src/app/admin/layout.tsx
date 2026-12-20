@@ -23,7 +23,7 @@ async function AdminGuard({ children }: { children: React.ReactNode }) {
 
   const isPengurus =
     profile?.role &&
-    ["ketua_rt", "bendahara", "sekretaris"].includes(profile.role);
+    ["ketua_rt", "bendahara", "sekretaris", "developer"].includes(profile.role);
 
   if (!isPengurus) {
     redirect("/");

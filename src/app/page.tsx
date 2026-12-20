@@ -63,7 +63,8 @@ async function LandingContent() {
       supabase
         .from("profiles")
         .select("*", { count: "exact", head: true })
-        .eq("is_verified", true),
+        .eq("is_verified", true)
+        .neq("role", "developer"),
       supabase
         .from("announcements")
         .select("id, judul, isi, is_pinned, created_at")
@@ -82,7 +83,7 @@ async function LandingContent() {
   const saldoKas = totalMasuk - totalKeluar;
 
   const isPengurus =
-    profile?.role && ["ketua_rt", "bendahara", "sekretaris"].includes(profile.role);
+    profile?.role && ["ketua_rt", "bendahara", "sekretaris", "developer"].includes(profile.role);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">

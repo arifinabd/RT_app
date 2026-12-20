@@ -40,6 +40,7 @@ const ROLE_BADGE: Record<string, { label: string; className: string }> = {
   ketua_rt: { label: "Ketua RT", className: "bg-purple-100 text-purple-700" },
   bendahara: { label: "Bendahara", className: "bg-emerald-100 text-emerald-700" },
   sekretaris: { label: "Sekretaris", className: "bg-amber-100 text-amber-700" },
+  developer: { label: "Developer", className: "bg-slate-800 text-white" },
   warga: { label: "Warga", className: "bg-slate-100 text-slate-600" },
 };
 
