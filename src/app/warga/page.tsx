@@ -148,6 +148,35 @@ export default function WargaPage() {
     setUpdatingId(null);
   }
 
+  async function handleChangeStatusHunian(warga: Profile, newStatus: string) {
+    if (!isPengurus || newStatus === (warga.status_hunian || "tetap")) return;
+    const label = newStatus === "kontrak" ? "Kontrak / Kos" : "Warga Tetap";
+    const confirmed = window.confirm(
+      `Yakin ingin mengubah status hunian ${warga.nama} menjadi ${label}?`
+    );
+    if (!confirmed) return;
+
+    setUpdatingId(warga.id);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ status_hunian: newStatus })
+      .eq("id", warga.id);
+
+    if (!error) {
+      setWargaList((prev) =>
+        prev.map((w) =>
+          w.id === warga.id ? { ...w, status_hunian: newStatus } : w
+        )
+      );
+      if (selectedWarga?.id === warga.id) {
+        setSelectedWarga({ ...selectedWarga, status_hunian: newStatus });
+      }
+    } else {
+      alert("Gagal mengubah status hunian: " + error.message);
+    }
+    setUpdatingId(null);
+  }
+
   async function handleChangeRole(warga: Profile, newRole: string) {
     if (!isKetuaRt || newRole === warga.role) return;
     const roleLabels: Record<string, string> = {
@@ -177,6 +206,35 @@ export default function WargaPage() {
       }
     } else {
       alert("Gagal mengubah jabatan: " + error.message);
+    }
+    setUpdatingId(null);
+  }
+
+  async function handleChangeStatusHunian(warga: Profile, newStatus: string) {
+    if (!isPengurus || newStatus === (warga.status_hunian || "tetap")) return;
+    const label = newStatus === "kontrak" ? "Kontrak / Kos" : "Warga Tetap";
+    const confirmed = window.confirm(
+      `Yakin ingin mengubah status hunian ${warga.nama} menjadi ${label}?`
+    );
+    if (!confirmed) return;
+
+    setUpdatingId(warga.id);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ status_hunian: newStatus })
+      .eq("id", warga.id);
+
+    if (!error) {
+      setWargaList((prev) =>
+        prev.map((w) =>
+          w.id === warga.id ? { ...w, status_hunian: newStatus } : w
+        )
+      );
+      if (selectedWarga?.id === warga.id) {
+        setSelectedWarga({ ...selectedWarga, status_hunian: newStatus });
+      }
+    } else {
+      alert("Gagal mengubah status hunian: " + error.message);
     }
     setUpdatingId(null);
   }
@@ -438,6 +496,31 @@ export default function WargaPage() {
                   {selectedWarga.alamat_rumah || "-"}
                 </span>
               </p>
+
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+                <span className="text-slate-600 font-medium">
+                  Status Hunian:
+                </span>
+                {isPengurus ? (
+                  <select
+                    value={selectedWarga.status_hunian || "tetap"}
+                    disabled={updatingId === selectedWarga.id}
+                    onChange={(e) =>
+                      handleChangeStatusHunian(selectedWarga, e.target.value)
+                    }
+                    className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="tetap">Warga Tetap</option>
+                    <option value="kontrak">Kontrak / Kos</option>
+                  </select>
+                ) : (
+                  <span className="font-medium text-slate-800">
+                    {selectedWarga.status_hunian === "kontrak"
+                      ? "Kontrak / Kos"
+                      : "Warga Tetap"}
+                  </span>
+                )}
+              </div>
 
               {isKetuaRt && (
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">

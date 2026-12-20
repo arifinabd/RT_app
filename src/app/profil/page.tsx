@@ -84,6 +84,8 @@ export default function ProfilPage() {
   const [noKtp, setNoKtp] = useState("");
   const [blokRumah, setBlokRumah] = useState("");
   const [alamatRumah, setAlamatRumah] = useState("");
+  const [statusHunian, setStatusHunian] = useState("tetap");
+  const [isVerified, setIsVerified] = useState(false);
   const [fotoKtpUrl, setFotoKtpUrl] = useState<string | null>(null);
   const [fotoKkUrl, setFotoKkUrl] = useState<string | null>(null);
 
@@ -123,6 +125,8 @@ export default function ProfilPage() {
         setNoKtp(profile.no_ktp || "");
         setBlokRumah(profile.blok_rumah || "");
         setAlamatRumah(profile.alamat_rumah || "");
+        setStatusHunian(profile.status_hunian || "tetap");
+        setIsVerified(Boolean(profile.is_verified));
         setFotoKtpUrl(profile.foto_ktp_url || null);
         setFotoKkUrl(profile.foto_kk_url || null);
       }
@@ -160,6 +164,7 @@ export default function ProfilPage() {
         blok_rumah: blokRumah,
         alamat_rumah: alamatRumah,
         jumlah_keluarga: members.length + 1,
+        ...(isVerified ? {} : { status_hunian: statusHunian }),
       })
       .eq("id", userId);
 
@@ -432,6 +437,30 @@ export default function ProfilPage() {
                   placeholder="Contoh: Blok A2 No. 14"
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Status Hunian
+                </label>
+                <select
+                  value={statusHunian}
+                  disabled={isVerified}
+                  onChange={(e) => setStatusHunian(e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                    isVerified
+                      ? "border-slate-200 bg-slate-100 text-slate-500"
+                      : "border-slate-300 bg-white"
+                  }`}
+                >
+                  <option value="tetap">Warga Tetap</option>
+                  <option value="kontrak">Kontrak / Kos</option>
+                </select>
+                {isVerified && (
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Terkunci setelah terverifikasi (hubungi Pengurus RT untuk ubah).
+                  </p>
+                )}
               </div>
             </div>
 
