@@ -219,7 +219,7 @@ export default function ChatPage() {
               onClick={() => setChannel(c.id)}
               className={`text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition ${
                 channel === c.id
-                  ? "bg-emerald-600 text-white"
+                  ? "bg-blue-600 text-white"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
@@ -314,7 +314,7 @@ export default function ChatPage() {
           <button
             type="submit"
             disabled={sending || !text.trim()}
-            className="p-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-full transition shrink-0"
+            className="p-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-full transition shrink-0"
           >
             {sending ? (
               <Loader2 className="w-4 h-4 animate-spin" />

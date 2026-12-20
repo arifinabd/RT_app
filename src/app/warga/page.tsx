@@ -32,6 +32,7 @@ type Profile = {
   nama: string;
   no_hp: string;
   no_kk: string | null;
+  no_ktp: string | null;
   blok_rumah: string | null;
   alamat_rumah: string | null;
   jumlah_keluarga: number | null;
@@ -49,6 +50,7 @@ type FamilyMember = {
   status_di_rumah: string;
   umur: number | null;
   jenis_kelamin: string | null;
+  no_ktp: string | null;
 };
 
 export default function WargaPage() {
@@ -101,7 +103,7 @@ export default function WargaPage() {
 
       const { data: members } = await supabase
         .from("family_members")
-        .select("id, profile_id, nama, status_di_rumah, umur, jenis_kelamin")
+        .select("id, profile_id, nama, status_di_rumah, umur, jenis_kelamin, no_ktp")
         .order("nama", { ascending: true });
 
       if (members) {
@@ -147,7 +149,18 @@ export default function WargaPage() {
   }
 
   async function handleChangeRole(warga: Profile, newRole: string) {
-    if (myRole !== "ketua_rt") return;
+    if (myRole !== "ketua_rt" || newRole === warga.role) return;
+    const roleLabels: Record<string, string> = {
+      warga: "Warga",
+      ketua_rt: "Ketua RT",
+      sekretaris: "Sekretaris",
+      bendahara: "Bendahara",
+    };
+    const confirmed = window.confirm(
+      `Yakin ingin mengubah jabatan ${warga.nama} menjadi ${roleLabels[newRole] || newRole}?`
+    );
+    if (!confirmed) return;
+
     setUpdatingId(warga.id);
 
     const { error } = await supabase
@@ -380,30 +393,42 @@ export default function WargaPage() {
                 <span className="font-medium">{selectedWarga.no_hp}</span>
               </p>
               {isPengurus && (
-                <p className="flex items-center gap-2">
-                  <span className="text-slate-500">No. KK:</span>{" "}
-                  <span className="font-medium font-mono">
-                    {selectedWarga.no_kk
-                      ? showSensitive
-                        ? selectedWarga.no_kk
-                        : "••••••••••••••••"
-                      : "-"}
-                  </span>
-                  {selectedWarga.no_kk && (
-                    <button
-                      type="button"
-                      onClick={() => setShowSensitive(!showSensitive)}
-                      className="p-1 text-slate-400 hover:text-slate-700 rounded"
-                      title={showSensitive ? "Sembunyikan" : "Tampilkan"}
-                    >
-                      {showSensitive ? (
-                        <EyeOff className="w-3.5 h-3.5" />
-                      ) : (
-                        <Eye className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  )}
-                </p>
+                <>
+                  <p className="flex items-center gap-2">
+                    <span className="text-slate-500">No. KK:</span>{" "}
+                    <span className="font-medium font-mono">
+                      {selectedWarga.no_kk
+                        ? showSensitive
+                          ? selectedWarga.no_kk
+                          : "••••••••••••••••"
+                        : "-"}
+                    </span>
+                    {selectedWarga.no_kk && (
+                      <button
+                        type="button"
+                        onClick={() => setShowSensitive(!showSensitive)}
+                        className="p-1 text-slate-400 hover:text-slate-700 rounded"
+                        title={showSensitive ? "Sembunyikan" : "Tampilkan"}
+                      >
+                        {showSensitive ? (
+                          <EyeOff className="w-3.5 h-3.5" />
+                        ) : (
+                          <Eye className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    )}
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <span className="text-slate-500">No. KTP:</span>{" "}
+                    <span className="font-medium font-mono">
+                      {selectedWarga.no_ktp
+                        ? showSensitive
+                          ? selectedWarga.no_ktp
+                          : "••••••••••••••••"
+                        : "-"}
+                    </span>
+                  </p>
+                </>
               )}
               <p>
                 <span className="text-slate-500">Blok / Alamat:</span>{" "}
@@ -458,6 +483,11 @@ export default function WargaPage() {
                         <span className="text-slate-400 ml-1.5">
                           ({m.status_di_rumah})
                         </span>
+                        {isPengurus && m.no_ktp && (
+                          <span className="block text-[11px] text-slate-500 font-mono">
+                            NIK: {showSensitive ? m.no_ktp : "••••••••••••••••"}
+                          </span>
+                        )}
                       </div>
                       <span className="text-slate-500">
                         {m.umur ? `${m.umur} th` : "-"}

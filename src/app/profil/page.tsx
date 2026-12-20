@@ -23,6 +23,7 @@ type FamilyMember = {
   status_di_rumah: string;
   jenis_kelamin: string;
   umur: number;
+  no_ktp: string | null;
   foto_ktp_url: string | null;
 };
 
@@ -80,6 +81,7 @@ export default function ProfilPage() {
   const [nama, setNama] = useState("");
   const [noHp, setNoHp] = useState("");
   const [noKk, setNoKk] = useState("");
+  const [noKtp, setNoKtp] = useState("");
   const [blokRumah, setBlokRumah] = useState("");
   const [alamatRumah, setAlamatRumah] = useState("");
   const [fotoKtpUrl, setFotoKtpUrl] = useState<string | null>(null);
@@ -91,6 +93,7 @@ export default function ProfilPage() {
   const [newStatus, setNewStatus] = useState("Istri");
   const [newGender, setNewGender] = useState("Perempuan");
   const [newUmur, setNewUmur] = useState("");
+  const [newNoKtp, setNewNoKtp] = useState("");
   const [addingMember, setAddingMember] = useState(false);
   const [uploadingMemberId, setUploadingMemberId] = useState<string | null>(null);
 
@@ -117,6 +120,7 @@ export default function ProfilPage() {
         setNama(profile.nama || "");
         setNoHp(profile.no_hp || "");
         setNoKk(profile.no_kk || "");
+        setNoKtp(profile.no_ktp || "");
         setBlokRumah(profile.blok_rumah || "");
         setAlamatRumah(profile.alamat_rumah || "");
         setFotoKtpUrl(profile.foto_ktp_url || null);
@@ -152,6 +156,7 @@ export default function ProfilPage() {
       .update({
         nama,
         no_kk: noKk,
+        no_ktp: noKtp,
         blok_rumah: blokRumah,
         alamat_rumah: alamatRumah,
         jumlah_keluarga: members.length + 1,
@@ -241,6 +246,7 @@ export default function ProfilPage() {
         status_di_rumah: newStatus,
         jenis_kelamin: newGender,
         umur: Number(newUmur),
+        no_ktp: newNoKtp || null,
       })
       .select()
       .single();
@@ -251,6 +257,7 @@ export default function ProfilPage() {
       setMembers([...members, data]);
       setNewNama("");
       setNewUmur("");
+      setNewNoKtp("");
     }
     setAddingMember(false);
   }
@@ -403,6 +410,19 @@ export default function ProfilPage() {
 
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Nomor KTP (NIK)
+                </label>
+                <input
+                  type="text"
+                  value={noKtp}
+                  onChange={(e) => setNoKtp(e.target.value)}
+                  placeholder="16 digit NIK KTP"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
                   Blok / No. Rumah
                 </label>
                 <input
@@ -445,7 +465,7 @@ export default function ProfilPage() {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+              className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -571,6 +591,7 @@ export default function ProfilPage() {
                     </p>
                     <p className="text-xs text-slate-500">
                       {m.status_di_rumah} • {m.jenis_kelamin} • {m.umur} tahun
+                      {m.no_ktp ? ` • NIK: ${m.no_ktp}` : ""}
                     </p>
                     <div className="flex items-center gap-2 pt-1">
                       {m.foto_ktp_url && (
@@ -640,6 +661,13 @@ export default function ProfilPage() {
                 value={newNama}
                 onChange={(e) => setNewNama(e.target.value)}
                 placeholder="Nama Lengkap"
+                className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <input
+                type="text"
+                value={newNoKtp}
+                onChange={(e) => setNewNoKtp(e.target.value)}
+                placeholder="Nomor KTP / NIK (Opsional)"
                 className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
               <select

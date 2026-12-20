@@ -88,16 +88,16 @@ async function LandingContent() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {/* Top Navbar */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-sm">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4">
+          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-sm shrink-0">
               RT
             </div>
-            <div>
-              <span className="font-bold text-slate-900 block leading-tight">
+            <div className="min-w-0">
+              <span className="font-bold text-slate-900 block leading-tight text-sm sm:text-base truncate">
                 Portal RT Digital
               </span>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-slate-500 hidden sm:block">
                 Layanan & Transparansi Warga
               </span>
             </div>
@@ -121,26 +121,27 @@ async function LandingContent() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {user ? (
               <>
                 {isPengurus && (
                   <Link
                     href="/admin"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-3 py-2 rounded-lg transition"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg transition whitespace-nowrap"
                   >
-                    <LayoutDashboard className="w-3.5 h-3.5" />
-                    Admin Panel
+                    <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
+                    <span>Admin</span>
+                    <span className="hidden sm:inline">Panel</span>
                   </Link>
                 )}
                 <Link
                   href="/profil"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 py-2 rounded-lg transition"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg transition whitespace-nowrap"
                 >
-                  <UserCog className="w-3.5 h-3.5" />
-                  <span>{profile?.nama?.split(" ")[0] || "Profil"}</span>
+                  <UserCog className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">{profile?.nama?.split(" ")[0] || "Profil"}</span>
                   <span
-                    className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                    className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap ${
                       (ROLE_BADGE[profile?.role || "warga"] || ROLE_BADGE.warga)
                         .className
                     }`}
