@@ -146,6 +146,28 @@ export default function WargaPage() {
     setUpdatingId(null);
   }
 
+  async function handleChangeRole(warga: Profile, newRole: string) {
+    if (myRole !== "ketua_rt") return;
+    setUpdatingId(warga.id);
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({ role: newRole })
+      .eq("id", warga.id);
+
+    if (!error) {
+      setWargaList((prev) =>
+        prev.map((w) => (w.id === warga.id ? { ...w, role: newRole } : w))
+      );
+      if (selectedWarga?.id === warga.id) {
+        setSelectedWarga({ ...selectedWarga, role: newRole });
+      }
+    } else {
+      alert("Gagal mengubah jabatan: " + error.message);
+    }
+    setUpdatingId(null);
+  }
+
   const filtered = wargaList.filter((w) => {
     if (!isKetuaRt && !w.is_verified) return false;
     if (isKetuaRt && filterVerified === "verified" && !w.is_verified) return false;
@@ -390,6 +412,27 @@ export default function WargaPage() {
                   {selectedWarga.alamat_rumah || "-"}
                 </span>
               </p>
+
+              {myRole === "ketua_rt" && (
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+                  <span className="text-slate-600 font-medium">
+                    Jabatan / Role:
+                  </span>
+                  <select
+                    value={selectedWarga.role}
+                    disabled={updatingId === selectedWarga.id}
+                    onChange={(e) =>
+                      handleChangeRole(selectedWarga, e.target.value)
+                    }
+                    className="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold bg-white"
+                  >
+                    <option value="warga">Warga</option>
+                    <option value="sekretaris">Sekretaris</option>
+                    <option value="bendahara">Bendahara</option>
+                    <option value="ketua_rt">Ketua RT</option>
+                  </select>
+                </div>
+              )}
             </div>
 
             {/* Anggota Keluarga */}

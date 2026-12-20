@@ -339,7 +339,8 @@ export default function SuratPage() {
 
       {/* Template Cetak Surat (Hanya muncul saat Print / Save as PDF) */}
       {printLetter && (
-        <div className="hidden print:block p-10 text-black bg-white max-w-2xl mx-auto">
+        <div className="hidden print:block text-black bg-white w-full p-12">
+          <style>{`@page { size: A4 portrait; margin: 20mm; }`}</style>
           <div className="text-center border-b-2 border-black pb-3 mb-6">
             <h2 className="text-lg font-bold uppercase">
               RUKUN TETANGGA (RT) SETEMPAT
@@ -350,17 +351,17 @@ export default function SuratPage() {
           </div>
 
           <div className="text-center mb-6">
-            <h3 className="font-bold underline uppercase">
+            <h3 className="text-lg font-bold underline uppercase">
               {printLetter.jenis_surat}
             </h3>
-            <p className="text-sm">Nomor: {printLetter.nomor_surat || "-"}</p>
+            <p className="text-base">Nomor: {printLetter.nomor_surat || "-"}</p>
           </div>
 
-          <p className="text-sm mb-4 leading-relaxed">
+          <p className="text-base mb-5 leading-relaxed">
             Yang bertanda tangan di bawah ini Ketua RT menerangkan bahwa:
           </p>
 
-          <table className="text-sm mb-6 w-full">
+          <table className="text-base mb-6 w-full">
             <tbody>
               <tr>
                 <td className="py-1 w-36">Nama</td>
@@ -384,13 +385,13 @@ export default function SuratPage() {
             </tbody>
           </table>
 
-          <p className="text-sm mb-10 leading-relaxed">
+          <p className="text-base mb-12 leading-relaxed">
             Demikian surat pengantar ini dibuat dengan sebenarnya untuk dapat
             dipergunakan sebagaimana mestinya.
           </p>
 
           <div className="flex justify-end">
-            <div className="text-center text-sm">
+            <div className="text-center text-base">
               <p>
                 {new Date().toLocaleDateString("id-ID", {
                   day: "numeric",

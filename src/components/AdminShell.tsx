@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import {
   LayoutDashboard,
   Users,
@@ -14,6 +15,9 @@ import {
   CheckSquare,
   Package,
   MessageSquareWarning,
+  Calendar,
+  Settings,
+  Bell,
   Menu,
   X,
 } from "lucide-react";
@@ -26,8 +30,10 @@ const NAV_ITEMS = [
   { label: "Surat Menyurat", title: "Surat Menyurat", href: "/admin/surat", icon: FileText },
   { label: "Aset & Inventaris", title: "Aset & Inventaris RT", href: "/admin/aset", icon: Package },
   { label: "Pengaduan", title: "Pengaduan & Saran", href: "/admin/pengaduan", icon: MessageSquareWarning },
+  { label: "Agenda & Absensi", title: "Agenda & Absensi Rapat", href: "/admin/agenda", icon: Calendar },
   { label: "Pengumuman", title: "Pengumuman RT", href: "/admin/pengumuman", icon: Megaphone },
   { label: "Chat Warga", title: "Chat Warga", href: "/admin/chat", icon: MessageCircle },
+  { label: "Pengaturan RT", title: "Pengaturan RT", href: "/admin/pengaturan", icon: Settings },
 ];
 
 const ROLE_BADGE: Record<string, { label: string; className: string }> = {
@@ -48,22 +54,72 @@ export default function AdminShell({
 }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [pendingCounts, setPendingCounts] = useState({
+    warga: 0,
+    surat: 0,
+    aduan: 0,
+    pinjam: 0,
+  });
+
+  useEffect(() => {
+    const supabase = createClient();
+    async function loadNotifs() {
+      const [
+        { count: warga },
+        { count: surat },
+        { count: aduan },
+        { count: pinjam },
+      ] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("*", { count: "exact", head: true })
+          .eq("is_verified", false),
+        supabase
+          .from("letters")
+          .select("*", { count: "exact", head: true })
+          .eq("status", "pending"),
+        supabase
+          .from("complaints")
+          .select("*", { count: "exact", head: true })
+          .eq("status", "pending"),
+        supabase
+          .from("asset_loans")
+          .select("*", { count: "exact", head: true })
+          .eq("status", "pending"),
+      ]);
+      setPendingCounts({
+        warga: warga || 0,
+        surat: surat || 0,
+        aduan: aduan || 0,
+        pinjam: pinjam || 0,
+      });
+    }
+    loadNotifs();
+  }, [pathname]);
+
+  const totalNotif =
+    pendingCounts.warga +
+    pendingCounts.surat +
+    pendingCounts.aduan +
+    pendingCounts.pinjam;
+
   const activeItem =
     NAV_ITEMS.find((item) => item.href === pathname) || NAV_ITEMS[0];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-slate-50 flex print:bg-white">
       {/* Mobile Backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 md:hidden"
+          className="fixed inset-0 bg-black/50 z-40 md:hidden print:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Dark Navy Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex flex-col shrink-0 transition-transform duration-200 md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex flex-col shrink-0 transition-transform duration-200 md:static md:translate-x-0 print:hidden ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -111,7 +167,7 @@ export default function AdminShell({
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-4 sticky top-0 z-10">
+        <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-4 sticky top-0 z-10 print:hidden">
           <div className="flex items-center gap-2.5 sm:gap-3">
             <button
               type="button"
@@ -133,7 +189,75 @@ export default function AdminShell({
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-full">
+          <div className="flex items-center gap-2.5">
+            {/* Notifikasi Lonceng */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNotifOpen(!notifOpen)}
+                className="relative p-2 rounded-full hover:bg-slate-100 text-slate-600 transition"
+                aria-label="Notifikasi"
+              >
+                <Bell className="w-4 h-4" />
+                {totalNotif > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
+                    {totalNotif}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl border border-slate-200 shadow-lg p-3 z-30 space-y-2">
+                  <p className="text-xs font-bold text-slate-900 px-1">
+                    Perlu Tindakan ({totalNotif})
+                  </p>
+                  <div className="space-y-1 text-xs">
+                    <Link
+                      href="/admin/warga"
+                      onClick={() => setNotifOpen(false)}
+                      className="flex justify-between px-2 py-1.5 rounded-lg hover:bg-slate-50"
+                    >
+                      <span>Verifikasi Warga</span>
+                      <span className="font-bold text-amber-600">
+                        {pendingCounts.warga}
+                      </span>
+                    </Link>
+                    <Link
+                      href="/admin/surat"
+                      onClick={() => setNotifOpen(false)}
+                      className="flex justify-between px-2 py-1.5 rounded-lg hover:bg-slate-50"
+                    >
+                      <span>Permohonan Surat</span>
+                      <span className="font-bold text-blue-600">
+                        {pendingCounts.surat}
+                      </span>
+                    </Link>
+                    <Link
+                      href="/admin/pengaduan"
+                      onClick={() => setNotifOpen(false)}
+                      className="flex justify-between px-2 py-1.5 rounded-lg hover:bg-slate-50"
+                    >
+                      <span>Pengaduan Baru</span>
+                      <span className="font-bold text-rose-600">
+                        {pendingCounts.aduan}
+                      </span>
+                    </Link>
+                    <Link
+                      href="/admin/aset"
+                      onClick={() => setNotifOpen(false)}
+                      className="flex justify-between px-2 py-1.5 rounded-lg hover:bg-slate-50"
+                    >
+                      <span>Peminjaman Aset</span>
+                      <span className="font-bold text-emerald-600">
+                        {pendingCounts.pinjam}
+                      </span>
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-full">
             <div className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
               {(nama?.[0] || "A").toUpperCase()}
             </div>
@@ -148,9 +272,10 @@ export default function AdminShell({
               {(ROLE_BADGE[role] || ROLE_BADGE.warga).label}
             </span>
           </div>
+          </div>
         </header>
 
-        <main className="flex-1 p-6">{children}</main>
+        <main className="flex-1 p-6 print:p-0">{children}</main>
       </div>
     </div>
   );
