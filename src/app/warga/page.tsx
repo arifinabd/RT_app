@@ -148,35 +148,6 @@ export default function WargaPage() {
     setUpdatingId(null);
   }
 
-  async function handleChangeStatusHunian(warga: Profile, newStatus: string) {
-    if (!isPengurus || newStatus === (warga.status_hunian || "tetap")) return;
-    const label = newStatus === "kontrak" ? "Kontrak / Kos" : "Warga Tetap";
-    const confirmed = window.confirm(
-      `Yakin ingin mengubah status hunian ${warga.nama} menjadi ${label}?`
-    );
-    if (!confirmed) return;
-
-    setUpdatingId(warga.id);
-    const { error } = await supabase
-      .from("profiles")
-      .update({ status_hunian: newStatus })
-      .eq("id", warga.id);
-
-    if (!error) {
-      setWargaList((prev) =>
-        prev.map((w) =>
-          w.id === warga.id ? { ...w, status_hunian: newStatus } : w
-        )
-      );
-      if (selectedWarga?.id === warga.id) {
-        setSelectedWarga({ ...selectedWarga, status_hunian: newStatus });
-      }
-    } else {
-      alert("Gagal mengubah status hunian: " + error.message);
-    }
-    setUpdatingId(null);
-  }
-
   async function handleChangeRole(warga: Profile, newRole: string) {
     if (!isKetuaRt || newRole === warga.role) return;
     const roleLabels: Record<string, string> = {
