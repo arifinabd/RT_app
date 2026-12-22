@@ -58,11 +58,11 @@ async function LandingContent() {
     profile = data;
   }
 
-  const [{ count: totalWarga }, { data: announcements }, { data: transactions }] =
+  const [{ data: verifiedProfiles }, { data: announcements }, { data: transactions }] =
     await Promise.all([
       supabase
         .from("profiles")
-        .select("*", { count: "exact", head: true })
+        .select("jumlah_keluarga")
         .eq("is_verified", true)
         .neq("role", "developer"),
       supabase
@@ -73,6 +73,12 @@ async function LandingContent() {
         .limit(3),
       supabase.from("cash_transactions").select("tipe, nominal"),
     ]);
+
+  const totalKK = (verifiedProfiles || []).length;
+  const totalWarga = (verifiedProfiles || []).reduce(
+    (acc, p) => acc + (Number(p.jumlah_keluarga) || 1),
+    0
+  );
 
   const totalMasuk = (transactions || [])
     .filter((t) => t.tipe === "masuk")
@@ -208,9 +214,12 @@ async function LandingContent() {
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="bg-blue-50 rounded-xl p-3.5">
-                  <p className="text-xs text-blue-700">Warga Terverifikasi</p>
+                  <p className="text-xs text-blue-700">Total Warga</p>
                   <p className="text-2xl font-bold text-blue-900 mt-0.5">
-                    {totalWarga ?? 0}
+                    {totalWarga} Jiwa
+                  </p>
+                  <p className="text-[11px] text-blue-600 mt-0.5">
+                    dari {totalKK} Kepala Keluarga
                   </p>
                 </div>
                 <div className="bg-emerald-50 rounded-xl p-3.5">

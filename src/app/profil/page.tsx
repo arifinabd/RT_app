@@ -15,6 +15,7 @@ import {
   User,
   Users,
   FileImage,
+  Pencil,
 } from "lucide-react";
 
 type FamilyMember = {
@@ -23,6 +24,8 @@ type FamilyMember = {
   status_di_rumah: string;
   jenis_kelamin: string;
   umur: number;
+  status_perkawinan: string | null;
+  agama: string | null;
   no_ktp: string | null;
   foto_ktp_url: string | null;
 };
@@ -85,6 +88,8 @@ export default function ProfilPage() {
   const [blokRumah, setBlokRumah] = useState("");
   const [alamatRumah, setAlamatRumah] = useState("");
   const [statusHunian, setStatusHunian] = useState("tetap");
+  const [statusPerkawinan, setStatusPerkawinan] = useState("Kawin");
+  const [agama, setAgama] = useState("Islam");
   const [isVerified, setIsVerified] = useState(false);
   const [fotoKtpUrl, setFotoKtpUrl] = useState<string | null>(null);
   const [fotoKkUrl, setFotoKkUrl] = useState<string | null>(null);
@@ -95,9 +100,20 @@ export default function ProfilPage() {
   const [newStatus, setNewStatus] = useState("Istri");
   const [newGender, setNewGender] = useState("Perempuan");
   const [newUmur, setNewUmur] = useState("");
+  const [newStatusPerkawinan, setNewStatusPerkawinan] = useState("Belum Kawin");
+  const [newAgama, setNewAgama] = useState("Islam");
   const [newNoKtp, setNewNoKtp] = useState("");
   const [addingMember, setAddingMember] = useState(false);
   const [uploadingMemberId, setUploadingMemberId] = useState<string | null>(null);
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [editNama, setEditNama] = useState("");
+  const [editStatus, setEditStatus] = useState("Istri");
+  const [editGender, setEditGender] = useState("Perempuan");
+  const [editUmur, setEditUmur] = useState("");
+  const [editStatusPerkawinan, setEditStatusPerkawinan] = useState("Belum Kawin");
+  const [editAgama, setEditAgama] = useState("Islam");
+  const [editNoKtp, setEditNoKtp] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
 
   useEffect(() => {
     async function loadData() {
@@ -126,6 +142,8 @@ export default function ProfilPage() {
         setBlokRumah(profile.blok_rumah || "");
         setAlamatRumah(profile.alamat_rumah || "");
         setStatusHunian(profile.status_hunian || "tetap");
+        setStatusPerkawinan(profile.status_perkawinan || "Kawin");
+        setAgama(profile.agama || "Islam");
         setIsVerified(Boolean(profile.is_verified));
         setFotoKtpUrl(profile.foto_ktp_url || null);
         setFotoKkUrl(profile.foto_kk_url || null);
@@ -163,6 +181,8 @@ export default function ProfilPage() {
         no_ktp: noKtp,
         blok_rumah: blokRumah,
         alamat_rumah: alamatRumah,
+        status_perkawinan: statusPerkawinan,
+        agama,
         jumlah_keluarga: members.length + 1,
         ...(isVerified ? {} : { status_hunian: statusHunian }),
       })
@@ -251,6 +271,8 @@ export default function ProfilPage() {
         status_di_rumah: newStatus,
         jenis_kelamin: newGender,
         umur: Number(newUmur),
+        status_perkawinan: newStatusPerkawinan,
+        agama: newAgama,
         no_ktp: newNoKtp || null,
       })
       .select()
@@ -276,6 +298,53 @@ export default function ProfilPage() {
     if (!error) {
       setMembers(members.filter((m) => m.id !== id));
     }
+  }
+
+  function startEditMember(m: FamilyMember) {
+    setEditingMemberId(m.id);
+    setEditNama(m.nama);
+    setEditStatus(m.status_di_rumah);
+    setEditGender(m.jenis_kelamin);
+    setEditUmur(String(m.umur));
+    setEditStatusPerkawinan(m.status_perkawinan || "Belum Kawin");
+    setEditAgama(m.agama || "Islam");
+    setEditNoKtp(m.no_ktp || "");
+  }
+
+  async function handleSaveEditMember(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingMemberId || !editNama || !editUmur) return;
+
+    setSavingEdit(true);
+    setErrorMsg(null);
+
+    const payload = {
+      nama: editNama,
+      status_di_rumah: editStatus,
+      jenis_kelamin: editGender,
+      umur: Number(editUmur),
+      status_perkawinan: editStatusPerkawinan,
+      agama: editAgama,
+      no_ktp: editNoKtp || null,
+    };
+
+    const { data, error } = await supabase
+      .from("family_members")
+      .update(payload)
+      .eq("id", editingMemberId)
+      .select()
+      .single();
+
+    if (error) {
+      setErrorMsg("Gagal memperbarui anggota keluarga: " + error.message);
+    } else if (data) {
+      setMembers((prev) =>
+        prev.map((m) => (m.id === editingMemberId ? (data as FamilyMember) : m))
+      );
+      setEditingMemberId(null);
+      setStatusMsg("Data anggota keluarga berhasil diperbarui.");
+    }
+    setSavingEdit(false);
   }
 
   async function handleUploadMemberKtp(memberId: string, file: File) {
@@ -464,6 +533,43 @@ export default function ProfilPage() {
               </div>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Status Perkawinan
+                </label>
+                <select
+                  value={statusPerkawinan}
+                  onChange={(e) => setStatusPerkawinan(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="Belum Kawin">Belum Kawin</option>
+                  <option value="Kawin">Kawin</option>
+                  <option value="Cerai Hidup">Cerai Hidup</option>
+                  <option value="Cerai Mati">Cerai Mati</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Agama
+                </label>
+                <select
+                  value={agama}
+                  onChange={(e) => setAgama(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="Islam">Islam</option>
+                  <option value="Kristen">Kristen</option>
+                  <option value="Katolik">Katolik</option>
+                  <option value="Hindu">Hindu</option>
+                  <option value="Buddha">Buddha</option>
+                  <option value="Konghucu">Konghucu</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -609,19 +715,120 @@ export default function ProfilPage() {
 
           {members.length > 0 ? (
             <div className="divide-y divide-slate-100 mb-6">
-              {members.map((m) => (
-                <div
-                  key={m.id}
-                  className="py-3 flex items-center justify-between gap-3"
-                >
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium text-slate-900">
-                      {m.nama}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {m.status_di_rumah} • {m.jenis_kelamin} • {m.umur} tahun
-                      {m.no_ktp ? ` • NIK: ${m.no_ktp}` : ""}
-                    </p>
+              {members.map((m) =>
+                editingMemberId === m.id ? (
+                  <form
+                    key={m.id}
+                    onSubmit={handleSaveEditMember}
+                    className="py-4 bg-slate-50 px-3 rounded-xl my-2 space-y-3"
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        type="text"
+                        required
+                        value={editNama}
+                        onChange={(e) => setEditNama(e.target.value)}
+                        placeholder="Nama Lengkap"
+                        className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+                      />
+                      <input
+                        type="text"
+                        value={editNoKtp}
+                        onChange={(e) => setEditNoKtp(e.target.value)}
+                        placeholder="Nomor KTP / NIK (Opsional)"
+                        className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+                      />
+                      <select
+                        value={editStatus}
+                        onChange={(e) => setEditStatus(e.target.value)}
+                        className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+                      >
+                        <option value="Kepala Keluarga">Kepala Keluarga</option>
+                        <option value="Istri">Istri</option>
+                        <option value="Anak">Anak</option>
+                        <option value="Orang Tua">Orang Tua</option>
+                        <option value="Saudara">Saudara</option>
+                        <option value="Lainnya">Lainnya</option>
+                      </select>
+                      <select
+                        value={editGender}
+                        onChange={(e) => setEditGender(e.target.value)}
+                        className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+                      >
+                        <option value="Laki-laki">Laki-laki</option>
+                        <option value="Perempuan">Perempuan</option>
+                      </select>
+                      <input
+                        type="number"
+                        required
+                        min={0}
+                        max={120}
+                        value={editUmur}
+                        onChange={(e) => setEditUmur(e.target.value)}
+                        placeholder="Umur (tahun)"
+                        className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+                      />
+                      <select
+                        value={editStatusPerkawinan}
+                        onChange={(e) => setEditStatusPerkawinan(e.target.value)}
+                        className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+                      >
+                        <option value="Belum Kawin">Belum Kawin</option>
+                        <option value="Kawin">Kawin</option>
+                        <option value="Cerai Hidup">Cerai Hidup</option>
+                        <option value="Cerai Mati">Cerai Mati</option>
+                      </select>
+                      <select
+                        value={editAgama}
+                        onChange={(e) => setEditAgama(e.target.value)}
+                        className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+                      >
+                        <option value="Islam">Islam</option>
+                        <option value="Kristen">Kristen</option>
+                        <option value="Katolik">Katolik</option>
+                        <option value="Hindu">Hindu</option>
+                        <option value="Buddha">Buddha</option>
+                        <option value="Konghucu">Konghucu</option>
+                        <option value="Lainnya">Lainnya</option>
+                      </select>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="submit"
+                        disabled={savingEdit}
+                        className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3.5 py-1.5 rounded-lg"
+                      >
+                        {savingEdit ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Save className="w-3.5 h-3.5" />
+                        )}
+                        Simpan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingMemberId(null)}
+                        className="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div
+                    key={m.id}
+                    className="py-3 flex items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-slate-900">
+                        {m.nama}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {m.status_di_rumah} • {m.jenis_kelamin} • {m.umur} tahun
+                        {m.status_perkawinan ? ` • ${m.status_perkawinan}` : ""}
+                        {m.agama ? ` • ${m.agama}` : ""}
+                        {m.no_ktp ? ` • NIK: ${m.no_ktp}` : ""}
+                      </p>
                     <div className="flex items-center gap-2 pt-1">
                       {m.foto_ktp_url && (
                         <a
@@ -659,16 +866,27 @@ export default function ProfilPage() {
                       </label>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteMember(m.id)}
-                    className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition shrink-0"
-                    title="Hapus"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEditMember(m)}
+                      className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition"
+                      title="Edit"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteMember(m.id)}
+                      className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"
+                      title="Hapus"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
-              ))}
+                )
+              )}
             </div>
           ) : (
             <p className="text-xs text-slate-500 mb-5">
@@ -729,6 +947,29 @@ export default function ProfilPage() {
                 placeholder="Umur (tahun)"
                 className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
+              <select
+                value={newStatusPerkawinan}
+                onChange={(e) => setNewStatusPerkawinan(e.target.value)}
+                className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="Belum Kawin">Belum Kawin</option>
+                <option value="Kawin">Kawin</option>
+                <option value="Cerai Hidup">Cerai Hidup</option>
+                <option value="Cerai Mati">Cerai Mati</option>
+              </select>
+              <select
+                value={newAgama}
+                onChange={(e) => setNewAgama(e.target.value)}
+                className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="Islam">Islam</option>
+                <option value="Kristen">Kristen</option>
+                <option value="Katolik">Katolik</option>
+                <option value="Hindu">Hindu</option>
+                <option value="Buddha">Buddha</option>
+                <option value="Konghucu">Konghucu</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
             </div>
             <button
               type="submit"
