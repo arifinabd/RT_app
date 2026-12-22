@@ -17,6 +17,8 @@ import {
   LogOut,
   Package,
   MessageSquareWarning,
+  Calendar,
+  ArrowDownCircle,
 } from "lucide-react";
 
 function formatRupiah(num: number) {
@@ -58,21 +60,44 @@ async function LandingContent() {
     profile = data;
   }
 
-  const [{ data: verifiedProfiles }, { data: announcements }, { data: transactions }] =
-    await Promise.all([
-      supabase
-        .from("profiles")
-        .select("jumlah_keluarga")
-        .eq("is_verified", true)
-        .neq("role", "developer"),
-      supabase
-        .from("announcements")
-        .select("id, judul, isi, is_pinned, created_at")
-        .order("is_pinned", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(3),
-      supabase.from("cash_transactions").select("tipe, nominal"),
-    ]);
+  const [
+    { data: verifiedProfiles },
+    { data: announcements },
+    { data: transactions },
+    { data: agendas },
+    { data: assets },
+  ] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("jumlah_keluarga")
+      .eq("is_verified", true)
+      .neq("role", "developer"),
+    supabase
+      .from("announcements")
+      .select("id, judul, isi, is_pinned, created_at")
+      .order("is_pinned", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(3),
+    supabase
+      .from("cash_transactions")
+      .select("id, tipe, nominal, kategori, keterangan, tanggal")
+      .order("tanggal", { ascending: false })
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("agendas")
+      .select("id, judul, tanggal, waktu, lokasi, status")
+      .order("tanggal", { ascending: false })
+      .limit(3),
+    supabase
+      .from("assets")
+      .select("id, nama, kategori, tersedia, total_unit")
+      .order("nama", { ascending: true })
+      .limit(6),
+  ]);
+
+  const recentExpenses = (transactions || [])
+    .filter((t) => t.tipe === "keluar")
+    .slice(0, 5);
 
   const totalKK = (verifiedProfiles || []).length;
   const totalWarga = (verifiedProfiles || []).reduce(
@@ -346,6 +371,152 @@ async function LandingContent() {
               <MessageCircle className="w-4 h-4" />
               Buka Chat Warga
             </Link>
+          </div>
+        </section>
+
+        {/* Bottom Row: Jadwal Kegiatan, Transparansi Pengeluaran, & Inventaris Aset */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-bold text-slate-900 text-lg">
+              Transparansi Kegiatan, Keuangan & Aset RT
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Jadwal Kegiatan */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-blue-600" />
+                <h3 className="font-bold text-slate-900 text-sm">
+                  Jadwal Kegiatan RT
+                </h3>
+              </div>
+
+              {agendas && agendas.length > 0 ? (
+                <div className="divide-y divide-slate-100">
+                  {agendas.map((ag) => (
+                    <div key={ag.id} className="py-2.5 first:pt-0 last:pb-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-slate-900">
+                          {ag.judul}
+                        </p>
+                        <span
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                            ag.status === "selesai"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-amber-50 text-amber-700"
+                          }`}
+                        >
+                          {ag.status === "selesai" ? "Selesai" : "Terjadwal"}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {new Date(ag.tanggal).toLocaleDateString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}{" "}
+                        • {ag.waktu} • {ag.lokasi}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500 py-3">
+                  Belum ada jadwal kegiatan.
+                </p>
+              )}
+            </div>
+
+            {/* Transparansi Pengeluaran Terakhir */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <ArrowDownCircle className="w-5 h-5 text-rose-500" />
+                  <h3 className="font-bold text-slate-900 text-sm">
+                    Pengeluaran Terakhir
+                  </h3>
+                </div>
+                <Link
+                  href="/kas"
+                  className="text-xs font-semibold text-blue-600 hover:underline"
+                >
+                  Detail Kas
+                </Link>
+              </div>
+
+              {recentExpenses.length > 0 ? (
+                <div className="divide-y divide-slate-100">
+                  {recentExpenses.map((t) => (
+                    <div
+                      key={t.id}
+                      className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-900 truncate">
+                          {t.kategori}
+                        </p>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {t.keterangan || t.tanggal}
+                        </p>
+                      </div>
+                      <span className="text-xs font-bold text-rose-600 shrink-0">
+                        -{formatRupiah(Number(t.nominal))}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500 py-3">
+                  Belum ada catatan pengeluaran.
+                </p>
+              )}
+            </div>
+
+            {/* Inventaris Aset RT */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Package className="w-5 h-5 text-emerald-600" />
+                  <h3 className="font-bold text-slate-900 text-sm">
+                    Inventaris Aset RT
+                  </h3>
+                </div>
+                <Link
+                  href="/aset"
+                  className="text-xs font-semibold text-blue-600 hover:underline"
+                >
+                  Pinjam Aset
+                </Link>
+              </div>
+
+              {assets && assets.length > 0 ? (
+                <div className="divide-y divide-slate-100">
+                  {assets.map((as) => (
+                    <div
+                      key={as.id}
+                      className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-900 truncate">
+                          {as.nama}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {as.kategori}
+                        </p>
+                      </div>
+                      <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">
+                        {as.tersedia}/{as.total_unit} unit
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500 py-3">
+                  Belum ada data aset RT.
+                </p>
+              )}
+            </div>
           </div>
         </section>
       </main>
