@@ -35,9 +35,16 @@ export default async function AdminDashboardPage() {
     { data: complaints },
   ] = await Promise.all([
     supabase.from("cash_transactions").select("tipe, nominal"),
-    supabase.from("profiles").select("is_verified, status_hunian").neq("role", "developer"),
+    supabase
+      .from("profiles")
+      .select("is_verified, status_hunian")
+      .neq("role", "developer")
+      .or("status_keaktifan.is.null,status_keaktifan.eq.aktif"),
     supabase.from("letters").select("status"),
-    supabase.from("family_members").select("umur, jenis_kelamin"),
+    supabase
+      .from("family_members")
+      .select("umur, jenis_kelamin")
+      .or("status_keaktifan.is.null,status_keaktifan.eq.aktif"),
     supabase.from("asset_loans").select("status"),
     supabase.from("complaints").select("status"),
   ]);

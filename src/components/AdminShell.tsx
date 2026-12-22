@@ -18,6 +18,7 @@ import {
   Calendar,
   Settings,
   Bell,
+  Store,
   Menu,
   X,
 } from "lucide-react";
@@ -29,6 +30,7 @@ const NAV_ITEMS = [
   { label: "Ceklis Iuran", title: "Ceklis Iuran Bulanan", href: "/admin/iuran", icon: CheckSquare },
   { label: "Surat Menyurat", title: "Surat Menyurat", href: "/admin/surat", icon: FileText },
   { label: "Aset & Inventaris", title: "Aset & Inventaris RT", href: "/admin/aset", icon: Package },
+  { label: "UMKM Warga", title: "UMKM & Usaha Warga", href: "/admin/umkm", icon: Store },
   { label: "Pengaduan", title: "Pengaduan & Saran", href: "/admin/pengaduan", icon: MessageSquareWarning },
   { label: "Agenda & Absensi", title: "Agenda & Absensi Rapat", href: "/admin/agenda", icon: Calendar },
   { label: "Pengumuman", title: "Pengumuman RT", href: "/admin/pengumuman", icon: Megaphone },

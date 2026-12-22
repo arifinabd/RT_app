@@ -19,6 +19,7 @@ import {
   MessageSquareWarning,
   Calendar,
   ArrowDownCircle,
+  Store,
 } from "lucide-react";
 
 function formatRupiah(num: number) {
@@ -71,7 +72,8 @@ async function LandingContent() {
       .from("profiles")
       .select("jumlah_keluarga")
       .eq("is_verified", true)
-      .neq("role", "developer"),
+      .neq("role", "developer")
+      .or("status_keaktifan.is.null,status_keaktifan.eq.aktif"),
     supabase
       .from("announcements")
       .select("id, judul, isi, is_pinned, created_at")
@@ -147,6 +149,9 @@ async function LandingContent() {
             </Link>
             <Link href="/surat" className="hover:text-blue-600 transition">
               Surat
+            </Link>
+            <Link href="/umkm" className="hover:text-blue-600 transition">
+              UMKM
             </Link>
             <Link href="/chat" className="hover:text-blue-600 transition">
               Chat Warga

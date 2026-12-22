@@ -37,6 +37,7 @@ type Profile = {
   alamat_rumah: string | null;
   jumlah_keluarga: number | null;
   status_hunian: string | null;
+  status_keaktifan?: string | null;
   role: string;
   is_verified: boolean;
   foto_ktp_url: string | null;
@@ -65,6 +66,7 @@ export default function WargaPage() {
   const [search, setSearch] = useState("");
   const [filterVerified, setFilterVerified] = useState("semua");
   const [filterHunian, setFilterHunian] = useState("semua");
+  const [tabStatus, setTabStatus] = useState<"aktif" | "arsip">("aktif");
   const [showSensitive, setShowSensitive] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [selectedWarga, setSelectedWarga] = useState<Profile | null>(null);
@@ -210,8 +212,45 @@ export default function WargaPage() {
     setUpdatingId(null);
   }
 
+  async function handleChangeKeaktifan(warga: Profile, newStatus: string) {
+    if (!isKetuaRt || newStatus === (warga.status_keaktifan || "aktif")) return;
+    const labels: Record<string, string> = {
+      aktif: "Aktif",
+      pindah: "Pindah",
+      meninggal: "Meninggal",
+    };
+    const confirmed = window.confirm(
+      `Ubah status keaktifan ${warga.nama} menjadi ${labels[newStatus] || newStatus}?`
+    );
+    if (!confirmed) return;
+
+    setUpdatingId(warga.id);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ status_keaktifan: newStatus })
+      .eq("id", warga.id);
+
+    if (!error) {
+      setWargaList((prev) =>
+        prev.map((w) =>
+          w.id === warga.id ? { ...w, status_keaktifan: newStatus } : w
+        )
+      );
+      if (selectedWarga?.id === warga.id) {
+        setSelectedWarga({ ...selectedWarga, status_keaktifan: newStatus });
+      }
+    } else {
+      alert("Gagal mengubah status keaktifan: " + error.message);
+    }
+    setUpdatingId(null);
+  }
+
   const filtered = wargaList.filter((w) => {
     if (w.role === "developer") return false;
+    const keaktifan = w.status_keaktifan || "aktif";
+    if (!isKetuaRt && keaktifan !== "aktif") return false;
+    if (isKetuaRt && tabStatus === "aktif" && keaktifan !== "aktif") return false;
+    if (isKetuaRt && tabStatus === "arsip" && keaktifan === "aktif") return false;
     if (!isKetuaRt && !w.is_verified) return false;
     if (isKetuaRt && filterVerified === "verified" && !w.is_verified) return false;
     if (isKetuaRt && filterVerified === "pending" && w.is_verified) return false;
@@ -262,6 +301,33 @@ export default function WargaPage() {
       )}
 
       <main className="max-w-4xl mx-auto px-4 py-6 space-y-4">
+        {isKetuaRt && (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setTabStatus("aktif")}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold transition ${
+                tabStatus === "aktif"
+                  ? "bg-emerald-600 text-white"
+                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              Warga Aktif
+            </button>
+            <button
+              type="button"
+              onClick={() => setTabStatus("arsip")}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold transition ${
+                tabStatus === "arsip"
+                  ? "bg-slate-800 text-white"
+                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              Arsip (Pindah / Meninggal)
+            </button>
+          </div>
+        )}
+
         <div className="flex flex-col sm:flex-row gap-2.5">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -494,7 +560,26 @@ export default function WargaPage() {
               </div>
 
               {isKetuaRt && (
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+                <>
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <span className="text-slate-600 font-medium">
+                      Status Keaktifan:
+                    </span>
+                    <select
+                      value={selectedWarga.status_keaktifan || "aktif"}
+                      disabled={updatingId === selectedWarga.id}
+                      onChange={(e) =>
+                        handleChangeKeaktifan(selectedWarga, e.target.value)
+                      }
+                      className="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold bg-white"
+                    >
+                      <option value="aktif">Aktif</option>
+                      <option value="pindah">Pindah</option>
+                      <option value="meninggal">Meninggal</option>
+                    </select>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
                   <span className="text-slate-600 font-medium">
                     Jabatan / Role:
                   </span>
@@ -512,6 +597,7 @@ export default function WargaPage() {
                     <option value="ketua_rt">Ketua RT</option>
                   </select>
                 </div>
+                </>
               )}
             </div>
 

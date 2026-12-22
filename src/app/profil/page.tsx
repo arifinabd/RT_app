@@ -26,6 +26,7 @@ type FamilyMember = {
   umur: number;
   status_perkawinan: string | null;
   agama: string | null;
+  status_keaktifan?: string | null;
   no_ktp: string | null;
   foto_ktp_url: string | null;
 };
@@ -112,6 +113,7 @@ export default function ProfilPage() {
   const [editUmur, setEditUmur] = useState("");
   const [editStatusPerkawinan, setEditStatusPerkawinan] = useState("Belum Kawin");
   const [editAgama, setEditAgama] = useState("Islam");
+  const [editKeaktifan, setEditKeaktifan] = useState("aktif");
   const [editNoKtp, setEditNoKtp] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -308,6 +310,7 @@ export default function ProfilPage() {
     setEditUmur(String(m.umur));
     setEditStatusPerkawinan(m.status_perkawinan || "Belum Kawin");
     setEditAgama(m.agama || "Islam");
+    setEditKeaktifan(m.status_keaktifan || "aktif");
     setEditNoKtp(m.no_ktp || "");
   }
 
@@ -325,6 +328,7 @@ export default function ProfilPage() {
       umur: Number(editUmur),
       status_perkawinan: editStatusPerkawinan,
       agama: editAgama,
+      status_keaktifan: editKeaktifan,
       no_ktp: editNoKtp || null,
     };
 
@@ -791,6 +795,15 @@ export default function ProfilPage() {
                         <option value="Konghucu">Konghucu</option>
                         <option value="Lainnya">Lainnya</option>
                       </select>
+                      <select
+                        value={editKeaktifan}
+                        onChange={(e) => setEditKeaktifan(e.target.value)}
+                        className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+                      >
+                        <option value="aktif">Status: Aktif</option>
+                        <option value="pindah">Status: Pindah</option>
+                        <option value="meninggal">Status: Meninggal</option>
+                      </select>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -820,8 +833,13 @@ export default function ProfilPage() {
                     className="py-3 flex items-center justify-between gap-3"
                   >
                     <div className="space-y-1">
-                      <p className="text-sm font-medium text-slate-900">
-                        {m.nama}
+                      <p className="text-sm font-medium text-slate-900 flex items-center gap-2">
+                        <span>{m.nama}</span>
+                        {m.status_keaktifan && m.status_keaktifan !== "aktif" && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 uppercase">
+                            {m.status_keaktifan}
+                          </span>
+                        )}
                       </p>
                       <p className="text-xs text-slate-500">
                         {m.status_di_rumah} • {m.jenis_kelamin} • {m.umur} tahun
