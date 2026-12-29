@@ -12,6 +12,7 @@ import {
   BarChart3,
   PieChart,
 } from "lucide-react";
+import DownloadDemografiButton from "@/components/DownloadDemografiButton";
 
 function formatRupiah(num: number) {
   return new Intl.NumberFormat("id-ID", {
@@ -37,13 +38,13 @@ export default async function AdminDashboardPage() {
     supabase.from("cash_transactions").select("tipe, nominal"),
     supabase
       .from("profiles")
-      .select("is_verified, status_hunian")
+      .select("is_verified, status_hunian, agama, status_perkawinan")
       .neq("role", "developer")
       .or("status_keaktifan.is.null,status_keaktifan.eq.aktif"),
     supabase.from("letters").select("status"),
     supabase
       .from("family_members")
-      .select("umur, jenis_kelamin")
+      .select("umur, jenis_kelamin, agama, status_perkawinan")
       .or("status_keaktifan.is.null,status_keaktifan.eq.aktif"),
     supabase.from("asset_loans").select("status"),
     supabase.from("complaints").select("status"),
@@ -109,6 +110,62 @@ export default async function AdminDashboardPage() {
   const totalGender = lakiCount + perempuanCount;
   const lakiPct = totalGender > 0 ? Math.round((lakiCount / totalGender) * 100) : 0;
   const perempuanPct = totalGender > 0 ? 100 - lakiPct : 0;
+
+  // Sebaran Agama & Status Perkawinan (gabungan Kepala Keluarga + Anggota Keluarga aktif)
+  const allCitizens = [...(profiles || []), ...(familyMembers || [])];
+  const totalCitizens = Math.max(1, allCitizens.length);
+
+  const agamaMap: Record<string, number> = {};
+  const kawinMap: Record<string, number> = {};
+
+  allCitizens.forEach((c) => {
+    const ag = c.agama || "Islam";
+    agamaMap[ag] = (agamaMap[ag] || 0) + 1;
+    const kw = c.status_perkawinan || "Belum Kawin";
+    kawinMap[kw] = (kawinMap[kw] || 0) + 1;
+  });
+
+  const agamaStats = Object.entries(agamaMap)
+    .sort((a, b) => b[1] - a[1])
+    .map(([label, count]) => ({
+      label,
+      count,
+      pct: Math.round((count / totalCitizens) * 100),
+    }));
+
+  const kawinStats = Object.entries(kawinMap)
+    .sort((a, b) => b[1] - a[1])
+    .map(([label, count]) => ({
+      label,
+      count,
+      pct: Math.round((count / totalCitizens) * 100),
+    }));
+
+  const demografiCsvRows = [
+    ...ageGroups.map((g) => ({
+      kategori: "Rentang Usia",
+      label: g.label,
+      jumlah: g.count,
+      persentase:
+        (familyMembers || []).length > 0
+          ? Math.round((g.count / (familyMembers || []).length) * 100)
+          : 0,
+    })),
+    { kategori: "Jenis Kelamin", label: "Laki-laki", jumlah: lakiCount, persentase: lakiPct },
+    { kategori: "Jenis Kelamin", label: "Perempuan", jumlah: perempuanCount, persentase: perempuanPct },
+    ...agamaStats.map((a) => ({
+      kategori: "Agama",
+      label: a.label,
+      jumlah: a.count,
+      persentase: a.pct,
+    })),
+    ...kawinStats.map((k) => ({
+      kategori: "Status Perkawinan",
+      label: k.label,
+      jumlah: k.count,
+      persentase: k.pct,
+    })),
+  ];
 
   return (
     <div className="space-y-6">
@@ -314,6 +371,60 @@ export default async function AdminDashboardPage() {
                 {pendingWarga} Menunggu
               </span>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 3.5: Demografi Agama & Status Perkawinan + Unduh CSV */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h2 className="font-semibold text-sm text-slate-900">
+            Demografi Agama & Status Perkawinan ({allCitizens.length} Jiwa)
+          </h2>
+          <DownloadDemografiButton rows={demografiCsvRows} />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-2.5">
+            <p className="text-xs font-semibold text-slate-600">Sebaran Agama</p>
+            {agamaStats.map((a) => (
+              <div key={a.label}>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-slate-600">{a.label}</span>
+                  <span className="font-semibold text-slate-900">
+                    {a.count} ({a.pct}%)
+                  </span>
+                </div>
+                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-indigo-500 rounded-full"
+                    style={{ width: `${a.pct}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2.5">
+            <p className="text-xs font-semibold text-slate-600">
+              Status Perkawinan
+            </p>
+            {kawinStats.map((k) => (
+              <div key={k.label}>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-slate-600">{k.label}</span>
+                  <span className="font-semibold text-slate-900">
+                    {k.count} ({k.pct}%)
+                  </span>
+                </div>
+                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-teal-500 rounded-full"
+                    style={{ width: `${k.pct}%` }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
