@@ -395,12 +395,10 @@ export default function WargaPage() {
                     <Home className="w-3.5 h-3.5" />
                     {warga.blok_rumah || "Blok belum diisi"}
                   </span>
-                  {warga.jumlah_keluarga && (
-                    <span className="inline-flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5" />
-                      {warga.jumlah_keluarga} org
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1">
+                    <Users className="w-3.5 h-3.5" />
+                    {(familyMap[warga.id]?.length || 0) + 1} org
+                  </span>
                   {isKetuaRt && (
                     <a
                       href={formatWaLink(warga.no_hp)}
