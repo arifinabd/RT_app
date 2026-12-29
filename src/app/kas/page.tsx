@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { logAudit } from "@/lib/audit";
 import {
   ArrowLeft,
   Wallet,
@@ -182,6 +183,10 @@ export default function KasPage() {
       alert("Gagal mencatat transaksi: " + error.message);
     } else if (data) {
       setTransactions([data as Transaction, ...transactions]);
+      await logAudit(
+        tipe === "masuk" ? "Catat Pemasukan Kas" : "Catat Pengeluaran Kas",
+        `${kategori} - Rp ${Number(nominal).toLocaleString("id-ID")}`
+      );
       setNominal("");
       setKeterangan("");
       setBuktiFile(null);

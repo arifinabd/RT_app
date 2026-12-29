@@ -20,6 +20,7 @@ import {
   Bell,
   Store,
   Send,
+  History,
   Menu,
   X,
 } from "lucide-react";
@@ -37,6 +38,7 @@ const NAV_ITEMS = [
   { label: "Pengumuman", title: "Pengumuman RT", href: "/admin/pengumuman", icon: Megaphone },
   { label: "Broadcast WA", title: "Pusat Broadcast WhatsApp", href: "/admin/broadcast", icon: Send },
   { label: "Chat Warga", title: "Chat Warga", href: "/admin/chat", icon: MessageCircle },
+  { label: "Audit Log", title: "Log Aktivitas Petugas", href: "/admin/audit", icon: History },
   { label: "Pengaturan RT", title: "Pengaturan RT", href: "/admin/pengaturan", icon: Settings },
 ];
 

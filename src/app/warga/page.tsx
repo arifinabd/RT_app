@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { logAudit } from "@/lib/audit";
 import {
   ArrowLeft,
   Search,
@@ -143,6 +144,10 @@ export default function WargaPage() {
       if (selectedWarga?.id === warga.id) {
         setSelectedWarga({ ...selectedWarga, is_verified: newStatus });
       }
+      await logAudit(
+        newStatus ? "Verifikasi Warga" : "Cabut Verifikasi Warga",
+        `${warga.nama} (${warga.blok_rumah || "-"})`
+      );
     } else {
       alert("Gagal mengubah status verifikasi: " + error.message);
     }
@@ -177,6 +182,10 @@ export default function WargaPage() {
       if (selectedWarga?.id === warga.id) {
         setSelectedWarga({ ...selectedWarga, role: newRole });
       }
+      await logAudit(
+        "Ubah Jabatan",
+        `${warga.nama} diubah menjadi ${roleLabels[newRole] || newRole}`
+      );
     } else {
       alert("Gagal mengubah jabatan: " + error.message);
     }
